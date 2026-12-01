@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { type CommunityMetric, type CommunityReport } from "@/lib/community/core";
 
 type SummaryResponse = {
@@ -23,7 +23,7 @@ function MetricCard({ title, metric, report, member = false }: {
   return <article className="community-card">
     <div className="community-card-head"><span className="eyebrow">{title.toUpperCase()}</span><span className="community-card-symbol">{member ? "✦" : "↗"}</span></div>
     <div className="community-number">{number(metric.current)}</div>
-    <p className="community-number-caption">{member ? `Server members at ${dateLabel(report.end)} close` : `Messages · ${dateLabel(report.start)}–${dateLabel(report.end)}`}</p>
+    <p className="community-number-caption">{member ? `${report.memberSource === "historical" ? "Historical report" : "Server members"} · ${dateLabel(report.end)}` : `Messages · ${dateLabel(report.start)}–${dateLabel(report.end)}`}</p>
     <dl className="community-lines">
       <div><dt>Current</dt><dd>{number(metric.current)}</dd></div>
       <div><dt>Last week</dt><dd>{number(metric.lastWeek)}</dd></div>
@@ -40,6 +40,10 @@ export default function CommunitySummaryDashboard() {
   const [offset, setOffset] = useState(0);
   const [data, setData] = useState<SummaryResponse | null>(null);
   const [error, setError] = useState("");
+  const [historicalRows, setHistoricalRows] = useState("");
+  const [importing, setImporting] = useState(false);
+  const [importNotice, setImportNotice] = useState("");
+  const [importError, setImportError] = useState("");
   const initialized = useRef(false);
 
   const refresh = useCallback(async () => {
@@ -61,6 +65,21 @@ export default function CommunitySummaryDashboard() {
     return () => window.clearInterval(timer);
   }, [refresh]);
 
+  async function importHistory(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setImporting(true); setImportError(""); setImportNotice("");
+    try {
+      const response = await fetch("/api/community-summary/history", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rows: historicalRows }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not import member totals.");
+      setHistoricalRows("");
+      setImportNotice(`${result.added} dated count${result.added === 1 ? "" : "s"} added${result.skipped ? `; ${result.skipped} existing date${result.skipped === 1 ? "" : "s"} kept` : ""}.`);
+      await refresh();
+    } catch (caught) { setImportError(caught instanceof Error ? caught.message : "Could not import member totals."); }
+    finally { setImporting(false); }
+  }
+
   const report = data?.[mode];
   return <section className="community-summary">
     <div className="section-head starplayer-heading"><div>
@@ -73,7 +92,7 @@ export default function CommunitySummaryDashboard() {
         <button type="button" aria-pressed={mode === "weekly"} onClick={() => setMode("weekly")}>Whole week · Mon–Sun</button>
       </div>
       <div className="community-week-nav" role="group" aria-label="Report week">
-        <button type="button" onClick={() => setOffset((value) => Math.min(52, value + 1))} disabled={offset >= 52}>← Previous week</button>
+        <button type="button" onClick={() => setOffset((value) => Math.min(156, value + 1))} disabled={offset >= 156}>← Previous week</button>
         <span>{offset ? `${offset} week${offset === 1 ? "" : "s"} back` : "Latest completed"}</span>
         <button type="button" onClick={() => setOffset((value) => Math.max(0, value - 1))} disabled={!offset}>Next week →</button>
       </div>
@@ -91,10 +110,22 @@ export default function CommunitySummaryDashboard() {
         <MetricCard title="Engagement" metric={report.engagement} report={report} />
       </div>
       {(!report.memberObservedAt || !report.lastMemberObservedAt) && <p className="community-info" role="status">
-        Member comparisons will appear after the worker records closing counts for both Sundays{mode === "midweek" ? " and this Wednesday" : ""}. Earlier member totals cannot be reconstructed from message history.
+        Member comparisons need dated counts for the previous Sunday and this {mode === "midweek" ? "Wednesday" : "Sunday"}. For dates before tracking started, add them below from historical reports; message history alone cannot supply member totals.
       </p>}
+      {(report.memberSource === "historical" || report.lastMemberSource === "historical") && <p className="community-info">Historical member figures were entered from dated reports. They are distinct from the worker’s near-midnight snapshots.</p>}
       {!report.engagementTracked && <p className="community-info" role="status">Message comparisons will appear when activity data exists for both reporting periods.</p>}
-      <p className="stats-note">Engagement counts all server messages, including bots, in channels tracked by the worker. Member totals are Discord’s approximate counts, recorded near midnight in {data.timeZone}. A missed snapshot is shown as a dash. Historical message imports can update earlier engagement totals.</p>
+      <details className="community-import"><summary>Add historical member totals</summary>
+        <form onSubmit={(event) => { void importHistory(event); }}>
+          <p>Use confirmed Discord server totals at the {data.timeZone} reporting close from a dated report or analytics export. One Wednesday or Sunday per line, for example <code>2026-11-22, 20987</code>. Existing dates are kept.</p>
+          <label className="field-label">Date and member count
+            <textarea value={historicalRows} onChange={(event) => setHistoricalRows(event.target.value)} rows={4} placeholder={"YYYY-MM-DD, count\nYYYY-MM-DD, count"} required />
+          </label>
+          <button className="primary" type="submit" disabled={importing}>{importing ? "Importing…" : "Add dated totals"}</button>
+          {importError && <p className="error" role="alert">{importError}</p>}
+          {importNotice && <p className="notice" role="status">{importNotice}</p>}
+        </form>
+      </details>
+      <p className="stats-note">Engagement counts all server messages, including bots, in channels tracked by the worker. Worker member totals are Discord’s approximate counts near midnight in {data.timeZone}; historical report entries are labeled. A missing date is shown as a dash. Historical message imports can update earlier engagement totals.</p>
     </>}
   </section>;
 }

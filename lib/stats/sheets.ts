@@ -7,7 +7,7 @@ export const STATS_HEADERS = ["Row ID", "Date", "Discord User ID", "Display Name
 const SETTINGS_HEADERS = ["Key", "Value"];
 const HISTORY_HEADERS = ["Channel ID", "Channel Name", "Before Message ID", "Covered After", "Status", "Error"];
 const STAFF_HEADERS = ["Discord User ID", "Display Name", "Staff Role IDs", "First Seen Date"];
-const MEMBER_SNAPSHOT_HEADERS = ["Date", "Member Count", "Observed At (UTC)", "Final"];
+const MEMBER_SNAPSHOT_HEADERS = ["Date", "Member Count", "Observed At (UTC)", "Final", "Source"];
 type Metadata = { sheets?: Array<{ properties?: { title?: string } }> };
 type Values = { values?: unknown[][] };
 type BatchValues = { valueRanges?: Values[] };
@@ -76,13 +76,17 @@ export class StatsSheetsStore {
     const specs = [["ServerStats", STATS_HEADERS, "K"], ["ServerStatsHistory", STATS_HEADERS, "K"],
       ["ServerStatsConfig", SETTINGS_HEADERS, "B"], ["ServerStatsHistoryState", HISTORY_HEADERS, "F"],
       ["ServerStatsStaffRoster", STAFF_HEADERS, "D"],
-      ["CommunityMemberSnapshots", MEMBER_SNAPSHOT_HEADERS, "D"]] as const;
+      ["CommunityMemberSnapshots", MEMBER_SNAPSHOT_HEADERS, "E"]] as const;
     const missing = specs.filter(([name]) => !metadata.sheets?.some((sheet) => sheet.properties?.title === name));
     if (missing.length) await this.request(":batchUpdate", "POST", { requests: missing.map(([title]) => ({ addSheet: { properties: { title } } })) });
     for (const [title, columns, last] of specs) {
       const saved = (await this.values(`${title}!A1:${last}1`))[0]?.map(String) ?? [];
       if (title === "ServerStats" && saved.length === 9 && JSON.stringify(saved) === JSON.stringify(STATS_HEADERS.slice(0, 9))) {
         await this.put("ServerStats!J1:K1", [STATS_HEADERS.slice(9)]);
+        continue;
+      }
+      if (title === "CommunityMemberSnapshots" && JSON.stringify(saved) === JSON.stringify(MEMBER_SNAPSHOT_HEADERS.slice(0, 4))) {
+        await this.put("CommunityMemberSnapshots!E1:E1", [["Source"]]);
         continue;
       }
       if (saved.length && JSON.stringify(saved) !== JSON.stringify(columns)) throw new Error(`${title} has unexpected headers.`);
@@ -106,7 +110,7 @@ export class StatsSheetsStore {
 
   async readMemberSnapshots(): Promise<MemberSnapshot[]> {
     let rows: unknown[][];
-    try { rows = await this.values("CommunityMemberSnapshots!A2:D"); }
+    try { rows = await this.values("CommunityMemberSnapshots!A2:E"); }
     catch (error) {
       // The dashboard may deploy before the persistent worker creates the new tab.
       if (error instanceof Error && /Unable to parse range|not found: CommunityMemberSnapshots/i.test(error.message)) return [];
@@ -117,22 +121,36 @@ export class StatsSheetsStore {
       const members = Number(row[1]);
       const observedAt = String(row[2] ?? "");
       if (!validStatsDate(date) || !Number.isSafeInteger(members) || members < 0 || !Number.isFinite(Date.parse(observedAt))) return [];
-      return [{ date, members, observedAt, final: String(row[3] ?? "").toUpperCase() === "TRUE" }];
+      return [{ date, members, observedAt, final: String(row[3] ?? "").toUpperCase() === "TRUE",
+        source: String(row[4] ?? "") === "Historical report" ? "historical" as const : "worker" as const }];
     });
   }
 
   async saveMemberSnapshot(snapshot: MemberSnapshot): Promise<void> {
     if (!validStatsDate(snapshot.date) || !Number.isSafeInteger(snapshot.members) || snapshot.members < 0 ||
         !Number.isFinite(Date.parse(snapshot.observedAt))) throw new Error("Invalid member snapshot.");
-    const existing = await this.values("CommunityMemberSnapshots!A2:D");
+    const existing = await this.values("CommunityMemberSnapshots!A2:E");
     const index = existing.findIndex((row) => String(row[0]) === snapshot.date);
     const previous = existing[index];
     if (previous && (String(previous[3]).toUpperCase() === "TRUE" || String(previous[2]) >= snapshot.observedAt)) return;
-    const row = [snapshot.date, snapshot.members, snapshot.observedAt, snapshot.final ? "TRUE" : "FALSE"];
-    if (index >= 0) await this.put(`CommunityMemberSnapshots!A${index + 2}:D${index + 2}`, [row]);
-    else await this.request(`/values/${encodeURIComponent("CommunityMemberSnapshots!A:D")}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, "POST", {
-      range: "CommunityMemberSnapshots!A:D", majorDimension: "ROWS", values: [row],
+    const row = [snapshot.date, snapshot.members, snapshot.observedAt, snapshot.final ? "TRUE" : "FALSE", "Worker"];
+    if (index >= 0) await this.put(`CommunityMemberSnapshots!A${index + 2}:E${index + 2}`, [row]);
+    else await this.request(`/values/${encodeURIComponent("CommunityMemberSnapshots!A:E")}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, "POST", {
+      range: "CommunityMemberSnapshots!A:E", majorDimension: "ROWS", values: [row],
     });
+  }
+
+  async importHistoricalMemberSnapshots(entries: Array<{ date: string; members: number }>): Promise<{ added: number; skipped: number }> {
+    const existing = new Set((await this.values("CommunityMemberSnapshots!A2:A")).map((row) => String(row[0])));
+    const missing = entries.filter((entry) => !existing.has(entry.date));
+    if (missing.length) {
+      const importedAt = new Date().toISOString();
+      await this.request(`/values/${encodeURIComponent("CommunityMemberSnapshots!A:E")}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, "POST", {
+        range: "CommunityMemberSnapshots!A:E", majorDimension: "ROWS",
+        values: missing.map(({ date, members }) => [date, members, importedAt, "TRUE", "Historical report"]),
+      });
+    }
+    return { added: missing.length, skipped: entries.length - missing.length };
   }
 
   /** One Sheets read for a dashboard refresh instead of seven separate quota hits. */

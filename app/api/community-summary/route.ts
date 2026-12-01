@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   try {
     const offset = Number(new URL(request.url).searchParams.get("offset") ?? "0");
-    if (!Number.isInteger(offset) || offset < 0 || offset > 52) {
+    if (!Number.isInteger(offset) || offset < 0 || offset > 156) {
       return Response.json({ error: "Choose a valid report week." }, { status: 400 });
     }
     const [stats, snapshots] = await Promise.all([

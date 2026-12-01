@@ -12,7 +12,7 @@ describe("statistics dashboard Sheet read", () => {
     const request = vi.fn(async (path: string, method: string, data?: { values: unknown[][] }) => {
       if (method === "GET") return { values: saved };
       if (method === "PUT" && data) {
-        const match = decodeURIComponent(path).match(/!A(\d+):D\d+/);
+        const match = decodeURIComponent(path).match(/!A(\d+):E\d+/);
         if (match) saved[Number(match[1]) - 2] = data.values[0];
       }
       return {};
@@ -23,7 +23,18 @@ describe("statistics dashboard Sheet read", () => {
     await store.saveMemberSnapshot({ date: "2026-11-25", members: 20140, observedAt: "2026-11-26T01:01:00Z", final: false });
     expect(request.mock.calls.filter((call) => call[1] === "PUT")).toHaveLength(2);
     expect(saved[0]).toEqual(["2026-11-24", 20000, "2026-11-24T16:00:00Z", "TRUE"]);
-    expect(saved[1]).toEqual(["2026-11-25", 20130, "2026-11-26T00:01:00Z", "TRUE"]);
+    expect(saved[1]).toEqual(["2026-11-25", 20130, "2026-11-26T00:01:00Z", "TRUE", "Worker"]);
+  });
+
+  it("adds historical counts without changing existing finalized worker counts", async () => {
+    const store = new StatsSheetsStore("test-spreadsheet");
+    const request = vi.fn(async (_path: string, method: string, _data?: unknown) => method === "GET" ?
+      { values: [["2026-11-22"]] } : {});
+    Object.assign(store, { request });
+    expect(await store.importHistoricalMemberSnapshots([
+      { date: "2026-11-22", members: 20987 }, { date: "2026-11-25", members: 20803 },
+    ])).toEqual({ added: 1, skipped: 1 });
+    expect(request.mock.calls[1][2]).toMatchObject({ values: [["2026-11-25", 20803, expect.any(String), "TRUE", "Historical report"]] });
   });
 
   it("fetches the seven dashboard ranges in one request and preserves their values", async () => {

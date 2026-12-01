@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { communityReport, latestReportMonday, type MemberSnapshot } from "../lib/community/core";
+import { communityReport, latestReportMonday, parseHistoricalMembers, type MemberSnapshot } from "../lib/community/core";
 import { type StatDelta } from "../lib/stats/core";
 
 const row = (date: string, messages: number, isBot = false): StatDelta => ({
@@ -19,6 +19,13 @@ const base = {
 };
 
 describe("community weekly reports", () => {
+  it("accepts only distinct past Wednesday and Sunday historical totals", () => {
+    expect(parseHistoricalMembers("2026-11-22, 20,987\n2026-11-25\t20,803", "2026-12-01"))
+      .toEqual([{ date: "2026-11-22", members: 20987 }, { date: "2026-11-25", members: 20803 }]);
+    expect(() => parseHistoricalMembers("2026-11-23, 20987", "2026-12-01")).toThrow("Line 1");
+    expect(() => parseHistoricalMembers("2026-11-22, 20987\n2026-11-22, 20987", "2026-12-01")).toThrow("Line 2");
+    expect(() => parseHistoricalMembers("2026-12-02, 20987", "2026-12-01")).toThrow("Line 1");
+  });
   it("uses the previous full week as the midweek baseline and includes bot messages", () => {
     const report = communityReport({ ...base, kind: "midweek" });
     expect(report).toMatchObject({
@@ -34,6 +41,7 @@ describe("community weekly reports", () => {
     expect(latestReportMonday("2026-11-29", "weekly")).toBe("2026-11-16");
     expect(latestReportMonday("2026-11-30", "weekly")).toBe("2026-11-23");
     expect(latestReportMonday("2026-11-30", "weekly", 1)).toBe("2026-11-16");
+    expect(latestReportMonday("2026-11-30", "weekly", 113)).toBe("2024-09-23");
   });
 
   it("does not infer historical member totals or count unimported history", () => {

@@ -1,6 +1,6 @@
 import { shiftDate, statsSummaryRange, validStatsDate, type HistoryPlan, type HistoryProgress, type StatDelta } from "../stats/core";
 
-export type MemberSnapshot = { date: string; members: number; observedAt: string; final: boolean };
+export type MemberSnapshot = { date: string; members: number; observedAt: string; final: boolean; source?: "worker" | "historical" };
 export type CommunityMetric = {
   current: number | null; lastWeek: number | null; target: number | null;
   remaining: number | null; difference: number | null; changePercent: number | null;
@@ -9,8 +9,29 @@ export type CommunityReport = {
   kind: "midweek" | "weekly"; start: string; end: string; lastWeekStart: string; lastWeekEnd: string;
   members: CommunityMetric; engagement: CommunityMetric;
   memberObservedAt: string | null; lastMemberObservedAt: string | null;
+  memberSource: MemberSnapshot["source"] | null; lastMemberSource: MemberSnapshot["source"] | null;
   engagementTracked: boolean;
 };
+
+/** Accept only completed reporting dates. A past report can supply counts the worker did not record. */
+export function parseHistoricalMembers(input: string, today: string): Array<{ date: string; members: number }> {
+  if (typeof input !== "string" || input.length > 12_000 || !validStatsDate(today)) throw new Error("Enter dated member totals.");
+  const lines = input.trim().split(/\r?\n/).filter((line) => line.trim());
+  if (!lines.length || lines.length > 104) throw new Error("Enter 1–104 dated member totals.");
+  const seen = new Set<string>();
+  return lines.map((line, index) => {
+    const match = line.match(/^\s*(\d{4}-\d{2}-\d{2})\s*[,;\t]\s*([\d,]+)\s*$/);
+    const date = match?.[1] ?? "";
+    const members = Number(match?.[2].replaceAll(",", ""));
+    const weekday = validStatsDate(date) ? new Date(`${date}T00:00:00Z`).getUTCDay() : -1;
+    if (!match || date >= today || (weekday !== 0 && weekday !== 3) ||
+        !Number.isSafeInteger(members) || members < 1 || seen.has(date)) {
+      throw new Error(`Line ${index + 1}: use a past Wednesday or Sunday and a positive member count (YYYY-MM-DD, count), once per date.`);
+    }
+    seen.add(date);
+    return { date, members };
+  });
+}
 
 function mondayAt(date: string): string {
   if (!validStatsDate(date)) throw new Error("Choose a valid report date.");
@@ -19,7 +40,7 @@ function mondayAt(date: string): string {
 }
 
 export function latestReportMonday(today: string, kind: CommunityReport["kind"], offset = 0): string {
-  if (!Number.isInteger(offset) || offset < 0 || offset > 52) throw new Error("Choose a valid report week.");
+  if (!Number.isInteger(offset) || offset < 0 || offset > 156) throw new Error("Choose a valid report week.");
   const monday = mondayAt(today);
   const isCompletedMidweek = today >= shiftDate(monday, 3);
   const latest = kind === "midweek" && isCompletedMidweek ? monday : shiftDate(monday, -7);
@@ -62,6 +83,8 @@ export function communityReport(input: {
     engagement: metric(currentMessages, lastMessages, 0.03),
     memberObservedAt: currentMember?.observedAt ?? null,
     lastMemberObservedAt: lastMember?.observedAt ?? null,
+    memberSource: currentMember?.source ?? (currentMember ? "worker" : null),
+    lastMemberSource: lastMember?.source ?? (lastMember ? "worker" : null),
     engagementTracked: currentMessages !== null && lastMessages !== null,
   };
 }
