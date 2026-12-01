@@ -1,6 +1,6 @@
 import { shiftDate, statsSummaryRange, validStatsDate, type HistoryPlan, type HistoryProgress, type StatDelta } from "../stats/core";
 
-export type MemberSnapshot = { date: string; members: number; observedAt: string; final: boolean; source?: "worker" | "historical" };
+export type MemberSnapshot = { date: string; members: number; observedAt: string; final: boolean; source?: "worker" | "historical" | "reconstructed" };
 export type CommunityMetric = {
   current: number | null; lastWeek: number | null; target: number | null;
   remaining: number | null; difference: number | null; changePercent: number | null;

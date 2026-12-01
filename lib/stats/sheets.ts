@@ -121,8 +121,9 @@ export class StatsSheetsStore {
       const members = Number(row[1]);
       const observedAt = String(row[2] ?? "");
       if (!validStatsDate(date) || !Number.isSafeInteger(members) || members < 0 || !Number.isFinite(Date.parse(observedAt))) return [];
-      return [{ date, members, observedAt, final: String(row[3] ?? "").toUpperCase() === "TRUE",
-        source: String(row[4] ?? "") === "Historical report" ? "historical" as const : "worker" as const }];
+      const source = String(row[4] ?? "") === "Historical report" ? "historical" as const :
+        String(row[4] ?? "") === "Member logs estimate" ? "reconstructed" as const : "worker" as const;
+      return [{ date, members, observedAt, final: String(row[3] ?? "").toUpperCase() === "TRUE", source }];
     });
   }
 
@@ -141,16 +142,39 @@ export class StatsSheetsStore {
   }
 
   async importHistoricalMemberSnapshots(entries: Array<{ date: string; members: number }>): Promise<{ added: number; skipped: number }> {
-    const existing = new Set((await this.values("CommunityMemberSnapshots!A2:A")).map((row) => String(row[0])));
-    const missing = entries.filter((entry) => !existing.has(entry.date));
+    const existing = await this.values("CommunityMemberSnapshots!A2:E");
+    const index = new Map(existing.map((row, rowIndex) => [String(row[0]), { row, rowIndex }]));
+    const missing = entries.filter((entry) => !index.has(entry.date));
+    const replacements = entries.flatMap((entry) => {
+      const found = index.get(entry.date);
+      return found && String(found.row[4]) === "Member logs estimate" ? [{ entry, rowIndex: found.rowIndex }] : [];
+    });
+    const importedAt = new Date().toISOString();
+    if (replacements.length) await this.request("/values:batchUpdate", "POST", {
+      valueInputOption: "RAW", data: replacements.map(({ entry, rowIndex }) => ({
+        range: `CommunityMemberSnapshots!A${rowIndex + 2}:E${rowIndex + 2}`,
+        majorDimension: "ROWS", values: [[entry.date, entry.members, importedAt, "TRUE", "Historical report"]],
+      })),
+    });
     if (missing.length) {
-      const importedAt = new Date().toISOString();
       await this.request(`/values/${encodeURIComponent("CommunityMemberSnapshots!A:E")}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, "POST", {
         range: "CommunityMemberSnapshots!A:E", majorDimension: "ROWS",
         values: missing.map(({ date, members }) => [date, members, importedAt, "TRUE", "Historical report"]),
       });
     }
-    return { added: missing.length, skipped: entries.length - missing.length };
+    return { added: missing.length + replacements.length, skipped: entries.length - missing.length - replacements.length };
+  }
+
+  async addReconstructedMemberSnapshots(entries: Array<{ date: string; members: number }>, observedAt: string): Promise<number> {
+    if (!Number.isFinite(Date.parse(observedAt))) throw new Error("Invalid reconstruction timestamp.");
+    const existing = new Set((await this.values("CommunityMemberSnapshots!A2:A")).map((row) => String(row[0])));
+    const missing = entries.filter(({ date, members }) => validStatsDate(date) &&
+      Number.isSafeInteger(members) && members >= 0 && !existing.has(date));
+    if (missing.length) await this.request(`/values/${encodeURIComponent("CommunityMemberSnapshots!A:E")}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, "POST", {
+      range: "CommunityMemberSnapshots!A:E", majorDimension: "ROWS",
+      values: missing.map(({ date, members }) => [date, members, observedAt, "TRUE", "Member logs estimate"]),
+    });
+    return missing.length;
   }
 
   /** One Sheets read for a dashboard refresh instead of seven separate quota hits. */

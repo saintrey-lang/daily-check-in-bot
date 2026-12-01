@@ -37,6 +37,37 @@ describe("statistics dashboard Sheet read", () => {
     expect(request.mock.calls[1][2]).toMatchObject({ values: [["2026-11-25", 20803, expect.any(String), "TRUE", "Historical report"]] });
   });
 
+  it("replaces a reconstructed estimate with a confirmed count while preserving worker snapshots", async () => {
+    const store = new StatsSheetsStore("test-spreadsheet");
+    const request = vi.fn(async (_path: string, method: string, _data?: unknown) => method === "GET" ? { values: [
+      ["2026-11-08", 20824, "2026-12-01T12:00:00Z", "TRUE", "Member logs estimate"],
+      ["2026-11-11", 20814, "2026-12-01T12:00:00Z", "TRUE", "Historical report"],
+      ["2026-11-15", 20900, "2026-11-16T00:00:00Z", "TRUE", "Worker"],
+    ] } : {});
+    Object.assign(store, { request });
+    expect(await store.importHistoricalMemberSnapshots([
+      { date: "2026-11-08", members: 20820 }, { date: "2026-11-11", members: 20810 },
+      { date: "2026-11-15", members: 20910 },
+    ])).toEqual({ added: 1, skipped: 2 });
+    expect(request.mock.calls[1][2]).toMatchObject({ data: [{
+      range: "CommunityMemberSnapshots!A2:E2",
+      values: [["2026-11-08", 20820, expect.any(String), "TRUE", "Historical report"]],
+    }] });
+  });
+
+  it("adds reconstructed counts only where no verified or worker date exists", async () => {
+    const store = new StatsSheetsStore("test-spreadsheet");
+    const request = vi.fn(async (_path: string, method: string, _data?: unknown) => method === "GET" ?
+      { values: [["2026-11-08"]] } : {});
+    Object.assign(store, { request });
+    expect(await store.addReconstructedMemberSnapshots([
+      { date: "2026-11-08", members: 20824 }, { date: "2026-11-11", members: 20814 },
+    ], "2026-12-01T12:00:00Z")).toBe(1);
+    expect(request.mock.calls[1][2]).toMatchObject({ values: [
+      ["2026-11-11", 20814, "2026-12-01T12:00:00Z", "TRUE", "Member logs estimate"],
+    ] });
+  });
+
   it("fetches the seven dashboard ranges in one request and preserves their values", async () => {
     const store = new StatsSheetsStore("test-spreadsheet");
     const request = vi.fn(async (_path: string, _method: string) => ({ valueRanges: [

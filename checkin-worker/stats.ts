@@ -5,6 +5,7 @@ import { reportDue, shiftDate, statsSummaryRange, type StatDelta } from "../lib/
 import { StatsSheetsStore } from "../lib/stats/sheets";
 import { attachHistory } from "./history";
 import { attachStaffRoster } from "./staff";
+import { backfillMemberHistory } from "./member-history";
 
 type Bucket = Omit<StatDelta, "id" | "recordedAt">;
 type VoiceSession = { userId: string; displayName: string; channelId: string; channelName: string; since: number; roleIds: string[]; isBot: boolean };
@@ -26,6 +27,9 @@ export function attachStats(client: Client, guildId: string, sheetId: string): v
   let lastMemberSnapshotAt = 0;
   let lastMemberSnapshotDate = "";
   let lastFinalMemberDate = "";
+  let memberBackfillBusy = false;
+  let memberBackfillDone = false;
+  let lastMemberBackfillAttempt = 0;
   const timeZone = process.env.CHECKIN_TIMEZONE?.trim() || "Asia/Manila";
 
   async function ensureSetup(): Promise<void> {
@@ -145,6 +149,18 @@ export function attachStats(client: Client, guildId: string, sheetId: string): v
     } finally { memberSnapshotBusy = false; }
   }
 
+  async function backfillMembers(): Promise<void> {
+    if (!statsReady || memberBackfillBusy || memberBackfillDone || Date.now() - lastMemberBackfillAttempt < 60 * 60_000) return;
+    memberBackfillBusy = true;
+    lastMemberBackfillAttempt = Date.now();
+    try {
+      await backfillMemberHistory(client, guildId, store, timeZone);
+      memberBackfillDone = true;
+    } catch (error) {
+      console.error("Could not reconstruct earlier member totals from the member log; will retry.", error);
+    } finally { memberBackfillBusy = false; }
+  }
+
   async function report(): Promise<void> {
     if (reporting || !client.isReady() || !statsReady) return;
     reporting = true;
@@ -203,8 +219,11 @@ export function attachStats(client: Client, guildId: string, sheetId: string): v
       });
     }
     console.info(`Server statistics tracking started for guild ${guildId}`);
-    void ensureSetup().then(snapshotMembers);
-    setInterval(() => { void ensureSetup().then(() => flush()).then(snapshotMembers).then(report); }, 60_000);
+    void ensureSetup().then(snapshotMembers).then(() => { void backfillMembers(); });
+    setInterval(() => {
+      void ensureSetup().then(() => flush()).then(snapshotMembers).then(report);
+      void backfillMembers();
+    }, 60_000);
   });
 
 }

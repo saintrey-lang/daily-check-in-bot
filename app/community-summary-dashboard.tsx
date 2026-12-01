@@ -17,20 +17,22 @@ function MetricCard({ title, metric, report, member = false }: {
   title: string; metric: CommunityMetric; report: CommunityReport; member?: boolean;
 }) {
   const isMidweek = report.kind === "midweek";
+  const estimated = member && (report.memberSource === "reconstructed" || report.lastMemberSource === "reconstructed");
+  const display = (value: number | null, estimate = estimated) => estimate && value !== null ? `≈${number(value)}` : number(value);
   const result = metric.current === null || metric.target === null ? "—" :
-    metric.current >= metric.target ? `${number(metric.current - metric.target)} above target` :
-    `${number(metric.target - metric.current)} below target`;
+    metric.current >= metric.target ? `${display(metric.current - metric.target)} above target` :
+    `${display(metric.target - metric.current)} below target`;
   return <article className="community-card">
     <div className="community-card-head"><span className="eyebrow">{title.toUpperCase()}</span><span className="community-card-symbol">{member ? "✦" : "↗"}</span></div>
-    <div className="community-number">{number(metric.current)}</div>
-    <p className="community-number-caption">{member ? `${report.memberSource === "historical" ? "Historical report" : "Server members"} · ${dateLabel(report.end)}` : `Messages · ${dateLabel(report.start)}–${dateLabel(report.end)}`}</p>
+    <div className="community-number">{display(metric.current, member && report.memberSource === "reconstructed")}</div>
+    <p className="community-number-caption">{member ? `${report.memberSource === "historical" ? "Historical report" : report.memberSource === "reconstructed" ? "Reconstructed from member logs" : "Server members"} · ${dateLabel(report.end)}` : `Messages · ${dateLabel(report.start)}–${dateLabel(report.end)}`}</p>
     <dl className="community-lines">
-      <div><dt>Current</dt><dd>{number(metric.current)}</dd></div>
-      <div><dt>Last week</dt><dd>{number(metric.lastWeek)}</dd></div>
-      <div><dt>{member ? "+1% target" : "+3% target"}</dt><dd>{number(metric.target)}</dd></div>
-      <div className="community-gap"><dt>{isMidweek ? "Remaining gap (Thu–Sun)" : "Final target result"}</dt><dd>{isMidweek ? number(metric.remaining) : result}</dd></div>
+      <div><dt>Current</dt><dd>{display(metric.current, member && report.memberSource === "reconstructed")}</dd></div>
+      <div><dt>Last week</dt><dd>{display(metric.lastWeek, member && report.lastMemberSource === "reconstructed")}</dd></div>
+      <div><dt>{member ? "+1% target" : "+3% target"}</dt><dd>{display(metric.target, member && report.lastMemberSource === "reconstructed")}</dd></div>
+      <div className="community-gap"><dt>{isMidweek ? "Remaining gap (Thu–Sun)" : "Final target result"}</dt><dd>{isMidweek ? display(metric.remaining) : result}</dd></div>
     </dl>
-    {metric.difference !== null && <p className="community-change">{metric.difference >= 0 ? "+" : ""}{number(metric.difference)} vs. last week
+    {metric.difference !== null && <p className="community-change">{metric.difference >= 0 ? "+" : ""}{display(metric.difference)} vs. last week
       {metric.changePercent !== null && ` · ${metric.changePercent >= 0 ? "+" : ""}${metric.changePercent.toFixed(1)}%`}</p>}
   </article>;
 }
@@ -113,10 +115,13 @@ export default function CommunitySummaryDashboard() {
         Member comparisons need dated counts for the previous Sunday and this {mode === "midweek" ? "Wednesday" : "Sunday"}. For dates before tracking started, add them below from historical reports; message history alone cannot supply member totals.
       </p>}
       {(report.memberSource === "historical" || report.lastMemberSource === "historical") && <p className="community-info">Historical member figures were entered from dated reports. They are distinct from the worker’s near-midnight snapshots.</p>}
+      {(report.memberSource === "reconstructed" || report.lastMemberSource === "reconstructed") && <p className="community-info" role="status">
+        ≈ Member counts were reconstructed backwards from a current Discord count using the server’s join and leave logs. They are estimates: missed log events or timing differences can change historical totals, targets, and gaps. Verified dated counts can replace these estimates below.
+      </p>}
       {!report.engagementTracked && <p className="community-info" role="status">Message comparisons will appear when activity data exists for both reporting periods.</p>}
       <details className="community-import"><summary>Add historical member totals</summary>
         <form onSubmit={(event) => { void importHistory(event); }}>
-          <p>Use confirmed Discord server totals at the {data.timeZone} reporting close from a dated report or analytics export. One Wednesday or Sunday per line, for example <code>2026-11-22, 20987</code>. Existing dates are kept.</p>
+          <p>Use confirmed Discord server totals at the {data.timeZone} reporting close from a dated report or analytics export. One Wednesday or Sunday per line, for example <code>2026-11-22, 20987</code>. Confirmed totals replace reconstructed estimates; worker snapshots are kept.</p>
           <label className="field-label">Date and member count
             <textarea value={historicalRows} onChange={(event) => setHistoricalRows(event.target.value)} rows={4} placeholder={"YYYY-MM-DD, count\nYYYY-MM-DD, count"} required />
           </label>
@@ -125,7 +130,7 @@ export default function CommunitySummaryDashboard() {
           {importNotice && <p className="notice" role="status">{importNotice}</p>}
         </form>
       </details>
-      <p className="stats-note">Engagement counts all server messages, including bots, in channels tracked by the worker. Worker member totals are Discord’s approximate counts near midnight in {data.timeZone}; historical report entries are labeled. A missing date is shown as a dash. Historical message imports can update earlier engagement totals.</p>
+      <p className="stats-note">Engagement counts all server messages, including bots, in channels tracked by the worker. Worker member totals are Discord’s approximate counts near midnight in {data.timeZone}; reconstructed member-log estimates and historical report entries are labeled. A date without sufficient data is shown as a dash. Historical message imports can update earlier engagement totals.</p>
     </>}
   </section>;
 }
