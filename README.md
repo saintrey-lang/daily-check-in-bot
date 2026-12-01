@@ -21,11 +21,18 @@ This project has a Vercel team-protected dashboard and a separate, continuously 
 
 ## Server statistics
 
-- The same persistent worker collects new **member message counts and voice time** across the configured Discord server. It excludes bot messages and never saves message text. Counts begin when the updated worker connects; they cannot reconstruct Statbot's earlier data.
+- The same persistent worker collects new **member and bot message counts and voice time** across the configured Discord server. It never saves message text. Counts begin when the updated worker connects; readable channel history may be imported separately.
 - The **SERVER STATS** dashboard tab shows totals, active members, daily activity, and per-member/per-channel breakdowns over the last 7 or 30 local days. The worker batches counts into `ServerStats` in the check-in Google Sheet about once per minute. A brief outage can lose the unsaved interval; a failed Sheet write is retried with the same row IDs to prevent double-counting.
 - Set a report channel ID, daily or weekly frequency, and time in the dashboard. The first post waits for the next scheduled time. Weekly reports cover the preceding Monday–Sunday and post on Monday at the selected time in `CHECKIN_TIMEZONE` (default `Asia/Manila`); daily reports cover the preceding day. The report channel must grant **View Channel**, **Send Messages**, **Embed Links**, and **Read Message History**. Leave the channel ID empty to pause posts while retaining tracking.
 - The worker also creates `ServerStatsConfig` in the same Sheet. Do not rename its columns. Deleting rows from `ServerStats` removes those counts from future dashboard views and reports.
 - **Status, game activity, and invite attribution** need additional privileged Gateway intents and/or server permissions. This release does not show estimates for them.
+
+## Community Summary
+
+- Open the **COMMUNITY SUMMARY** tab to see the latest completed midweek (Monday–Wednesday) and whole-week (Monday–Sunday) reports, or browse prior weeks. A midweek report compares its current figures with the **previous full Monday–Sunday week**. The whole-week report compares the two full weeks.
+- **Members** uses the server's approximate Discord member count at each reporting period's close, compared with the previous Sunday. Its target is the previous Sunday count plus 1%, rounded to a whole member. **Engagement** counts all messages captured by server statistics, including bots, in the period. Its target is last week's Monday–Sunday messages plus 3%, rounded to a whole message. Midweek shows how much remains to reach each weekly target; whole-week shows the final result.
+- The worker collects member counts hourly and finalizes the prior day just after midnight in `CHECKIN_TIMEZONE` (default `Asia/Manila`). It creates `CommunityMemberSnapshots` in the **same** check-in Sheet. The tab updates when the worker writes a snapshot and a reporting period has closed. Keep the worker running and deploy the updated `Dockerfile.worker` service on Northflank along with the Vercel site. The dashboard and worker must use the same `CHECKIN_TIMEZONE` and Sheet.
+- Historical member counts cannot be reconstructed from message history, so the member comparison shows a dash until the relevant Sunday and Wednesday/Sunday closing snapshots exist. A missed midnight snapshot also shows a dash rather than an invented count. Historical engagement is only available where the worker recorded or imported channel messages; inaccessible channels and worker downtime can leave gaps.
 
 ## Setup
 

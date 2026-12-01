@@ -365,6 +365,31 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
 .staff-ledgers table { min-width: 450px; }
 .staff-ledgers .table-scroll { max-height: 340px; border: 1px solid var(--border); border-radius: 8px; }
 
+.community-summary { display: grid; gap: 24px; }
+.community-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
+.community-toolbar .stats-period { margin: 0; }
+.community-week-nav { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 12px; }
+.community-week-nav button { padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; color: #e7f6ff; background: var(--surface); font-size: 12px; }
+.community-week-nav button:hover:not(:disabled) { border-color: var(--ice); }
+.community-week-nav button:disabled { opacity: .4; cursor: default; }
+.community-period { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 25px 28px; border: 1px solid var(--border); border-radius: 14px; background: linear-gradient(120deg, #263464, #1a2549 60%, #22204b); }
+.community-period h3 { margin: 8px 0; font: 700 clamp(23px, 3vw, 34px) "Space Grotesk", sans-serif; }
+.community-period p { margin: 0; color: var(--muted); font-size: 14px; }
+.community-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.community-card { min-width: 0; padding: 26px 28px 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface); box-shadow: 0 18px 45px #03071527; }
+.community-card-head { display: flex; align-items: center; justify-content: space-between; }
+.community-card-symbol { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; color: #142440; background: var(--ice); font-size: 19px; }
+.community-number { margin-top: 13px; font: 700 clamp(36px, 5vw, 52px) "Space Grotesk", sans-serif; letter-spacing: -.04em; }
+.community-number-caption { margin: 3px 0 23px; color: var(--muted); font-size: 13px; }
+.community-lines { margin: 0; padding: 0; border-top: 1px solid var(--border); }
+.community-lines > div { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 12px 0; border-bottom: 1px solid #3c48765f; }
+.community-lines dt { color: var(--muted); font-size: 13px; }
+.community-lines dd { margin: 0; text-align: right; font: 600 16px "Space Grotesk", sans-serif; }
+.community-lines .community-gap dd { color: var(--mint); }
+.community-change { margin: 16px 0 0; color: var(--ice); font-size: 13px; }
+.community-info { margin: 0; padding: 14px 18px; border: 1px solid #a6f1ff59; border-radius: 9px; background: #a6f1ff12; color: #d2f3ff; font-size: 13px; line-height: 1.5; }
+.community-summary .stats-note { margin-top: 0; }
+
 /* The retired login route still uses this layout when visited directly. */
 .auth-shell { display: grid; place-items: center; min-height: 100vh; padding: 24px; background: radial-gradient(circle at 65% -10%, #48417a, transparent 38%), #0c1126; }
 .auth-card { width: 100%; max-width: 420px; padding: 35px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: 0 25px 90px #0005; }
@@ -374,7 +399,7 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
 .auth-card .full { width: 100%; margin-top: 9px; }
 .auth-card .error { margin-bottom: 10px; }
 
-@media (max-width: 1050px) {
+@media (max-width: 1500px) {
   .topbar { grid-template-columns: minmax(0, 1fr) auto; }
   .topbar-right { display: none; }
   .dashboard-tabs { max-width: 100%; overflow-x: auto; }
@@ -398,6 +423,7 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
   .stats-settings-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .staff-overview, .staff-ledgers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .channel-checklist-grid { grid-template-columns: 1fr; }
+  .community-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 480px) {
   .brand b { font-size: 12px; }
@@ -418,6 +444,10 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
   .save-bar button { width: 100%; }
   .stats-period span { margin: 8px 0 0; width: 100%; }
   .stats-settings-fields { grid-template-columns: 1fr; }
+  .community-week-nav { width: 100%; justify-content: space-between; }
+  .community-week-nav button { padding: 9px 7px; }
+  .community-period { align-items: flex-start; flex-direction: column; padding: 20px; }
+  .community-card { padding: 21px; }
   .staff-overview, .staff-ledgers, .staff-totals { grid-template-columns: 1fr; }
   .staff-detail .panel-head { align-items: flex-start; flex-direction: column; }
   .channel-checklist-controls { align-items: flex-start; flex-direction: column; }

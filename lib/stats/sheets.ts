@@ -1,11 +1,13 @@
 import { GoogleAuth } from "google-auth-library";
 import { validStatsDate, validateStatsConfig, type HistoryPlan, type HistoryProgress, type StatDelta, type StatsConfig, type StatsRole } from "./core";
 import { type RosterState, type StaffMember } from "../staff/core";
+import { type MemberSnapshot } from "../community/core";
 
 export const STATS_HEADERS = ["Row ID", "Date", "Discord User ID", "Display Name", "Channel ID", "Channel Name", "Messages", "Voice Seconds", "Recorded At (UTC)", "Role IDs", "Is Bot"];
 const SETTINGS_HEADERS = ["Key", "Value"];
 const HISTORY_HEADERS = ["Channel ID", "Channel Name", "Before Message ID", "Covered After", "Status", "Error"];
 const STAFF_HEADERS = ["Discord User ID", "Display Name", "Staff Role IDs", "First Seen Date"];
+const MEMBER_SNAPSHOT_HEADERS = ["Date", "Member Count", "Observed At (UTC)", "Final"];
 type Metadata = { sheets?: Array<{ properties?: { title?: string } }> };
 type Values = { values?: unknown[][] };
 type BatchValues = { valueRanges?: Values[] };
@@ -73,7 +75,8 @@ export class StatsSheetsStore {
     const metadata = await this.request<Metadata>("?fields=sheets.properties.title", "GET");
     const specs = [["ServerStats", STATS_HEADERS, "K"], ["ServerStatsHistory", STATS_HEADERS, "K"],
       ["ServerStatsConfig", SETTINGS_HEADERS, "B"], ["ServerStatsHistoryState", HISTORY_HEADERS, "F"],
-      ["ServerStatsStaffRoster", STAFF_HEADERS, "D"]] as const;
+      ["ServerStatsStaffRoster", STAFF_HEADERS, "D"],
+      ["CommunityMemberSnapshots", MEMBER_SNAPSHOT_HEADERS, "D"]] as const;
     const missing = specs.filter(([name]) => !metadata.sheets?.some((sheet) => sheet.properties?.title === name));
     if (missing.length) await this.request(":batchUpdate", "POST", { requests: missing.map(([title]) => ({ addSheet: { properties: { title } } })) });
     for (const [title, columns, last] of specs) {
@@ -99,6 +102,37 @@ export class StatsSheetsStore {
 
   async readRows(): Promise<StatDelta[]> {
     return parseStatsRows(await this.values("ServerStats!A2:K"));
+  }
+
+  async readMemberSnapshots(): Promise<MemberSnapshot[]> {
+    let rows: unknown[][];
+    try { rows = await this.values("CommunityMemberSnapshots!A2:D"); }
+    catch (error) {
+      // The dashboard may deploy before the persistent worker creates the new tab.
+      if (error instanceof Error && /Unable to parse range|not found: CommunityMemberSnapshots/i.test(error.message)) return [];
+      throw error;
+    }
+    return rows.flatMap((row) => {
+      const date = String(row[0] ?? "");
+      const members = Number(row[1]);
+      const observedAt = String(row[2] ?? "");
+      if (!validStatsDate(date) || !Number.isSafeInteger(members) || members < 0 || !Number.isFinite(Date.parse(observedAt))) return [];
+      return [{ date, members, observedAt, final: String(row[3] ?? "").toUpperCase() === "TRUE" }];
+    });
+  }
+
+  async saveMemberSnapshot(snapshot: MemberSnapshot): Promise<void> {
+    if (!validStatsDate(snapshot.date) || !Number.isSafeInteger(snapshot.members) || snapshot.members < 0 ||
+        !Number.isFinite(Date.parse(snapshot.observedAt))) throw new Error("Invalid member snapshot.");
+    const existing = await this.values("CommunityMemberSnapshots!A2:D");
+    const index = existing.findIndex((row) => String(row[0]) === snapshot.date);
+    const previous = existing[index];
+    if (previous && (String(previous[3]).toUpperCase() === "TRUE" || String(previous[2]) >= snapshot.observedAt)) return;
+    const row = [snapshot.date, snapshot.members, snapshot.observedAt, snapshot.final ? "TRUE" : "FALSE"];
+    if (index >= 0) await this.put(`CommunityMemberSnapshots!A${index + 2}:D${index + 2}`, [row]);
+    else await this.request(`/values/${encodeURIComponent("CommunityMemberSnapshots!A:D")}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, "POST", {
+      range: "CommunityMemberSnapshots!A:D", majorDimension: "ROWS", values: [row],
+    });
   }
 
   /** One Sheets read for a dashboard refresh instead of seven separate quota hits. */

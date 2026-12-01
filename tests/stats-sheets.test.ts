@@ -5,6 +5,27 @@ process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL = "test@example.iam.gserviceaccount.com
 process.env.GOOGLE_PRIVATE_KEY = "test-private-key";
 
 describe("statistics dashboard Sheet read", () => {
+  it("updates a dated member count, finalizes it, and never overwrites the closed day", async () => {
+    const store = new StatsSheetsStore("test-spreadsheet");
+    const saved: unknown[][] = [["2026-11-24", 20000, "2026-11-24T16:00:00Z", "TRUE"],
+      ["2026-11-25", 20100, "2026-11-25T14:00:00Z", "FALSE"]];
+    const request = vi.fn(async (path: string, method: string, data?: { values: unknown[][] }) => {
+      if (method === "GET") return { values: saved };
+      if (method === "PUT" && data) {
+        const match = decodeURIComponent(path).match(/!A(\d+):D\d+/);
+        if (match) saved[Number(match[1]) - 2] = data.values[0];
+      }
+      return {};
+    });
+    Object.assign(store, { request });
+    await store.saveMemberSnapshot({ date: "2026-11-25", members: 20120, observedAt: "2026-11-25T16:00:00Z", final: false });
+    await store.saveMemberSnapshot({ date: "2026-11-25", members: 20130, observedAt: "2026-11-26T00:01:00Z", final: true });
+    await store.saveMemberSnapshot({ date: "2026-11-25", members: 20140, observedAt: "2026-11-26T01:01:00Z", final: false });
+    expect(request.mock.calls.filter((call) => call[1] === "PUT")).toHaveLength(2);
+    expect(saved[0]).toEqual(["2026-11-24", 20000, "2026-11-24T16:00:00Z", "TRUE"]);
+    expect(saved[1]).toEqual(["2026-11-25", 20130, "2026-11-26T00:01:00Z", "TRUE"]);
+  });
+
   it("fetches the seven dashboard ranges in one request and preserves their values", async () => {
     const store = new StatsSheetsStore("test-spreadsheet");
     const request = vi.fn(async (_path: string, _method: string) => ({ valueRanges: [

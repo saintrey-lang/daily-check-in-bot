@@ -22,6 +22,10 @@ export function attachStats(client: Client, guildId: string, sheetId: string): v
   let settingUp = false;
   let historyStarted = false;
   let staffStarted = false;
+  let memberSnapshotBusy = false;
+  let lastMemberSnapshotAt = 0;
+  let lastMemberSnapshotDate = "";
+  let lastFinalMemberDate = "";
   const timeZone = process.env.CHECKIN_TIMEZONE?.trim() || "Asia/Manila";
 
   async function ensureSetup(): Promise<void> {
@@ -112,6 +116,35 @@ export function attachStats(client: Client, guildId: string, sheetId: string): v
     } finally { busy = false; }
   }
 
+  async function snapshotMembers(): Promise<void> {
+    if (memberSnapshotBusy || !client.isReady() || !statsReady) return;
+    const now = new Date();
+    const today = localDateAt(now, timeZone);
+    const hour = new Intl.DateTimeFormat("en-GB", { timeZone, hour: "2-digit", hourCycle: "h23" }).format(now);
+    const finalDate = hour === "00" ? shiftDate(today, -1) : "";
+    if (lastMemberSnapshotDate === today && now.getTime() - lastMemberSnapshotAt < 60 * 60_000 &&
+        (!finalDate || lastFinalMemberDate === finalDate)) return;
+    memberSnapshotBusy = true;
+    try {
+      // REST supplies a refreshed approximate count; the cached gateway memberCount can drift without Members intent.
+      const guild = await client.guilds.fetch({ guild: guildId, withCounts: true, force: true });
+      const members = guild.approximateMemberCount;
+      if (!Number.isSafeInteger(members) || members === null || members < 0) throw new Error("Discord did not provide a member count.");
+      const observedAt = now.toISOString();
+      if (finalDate && lastFinalMemberDate !== finalDate) {
+        await store.saveMemberSnapshot({ date: finalDate, members, observedAt, final: true });
+        lastFinalMemberDate = finalDate;
+      }
+      if (lastMemberSnapshotDate !== today || now.getTime() - lastMemberSnapshotAt >= 60 * 60_000) {
+        await store.saveMemberSnapshot({ date: today, members, observedAt, final: false });
+        lastMemberSnapshotDate = today;
+        lastMemberSnapshotAt = now.getTime();
+      }
+    } catch (error) {
+      console.error("Could not save the community member snapshot; will retry.", error);
+    } finally { memberSnapshotBusy = false; }
+  }
+
   async function report(): Promise<void> {
     if (reporting || !client.isReady() || !statsReady) return;
     reporting = true;
@@ -170,8 +203,8 @@ export function attachStats(client: Client, guildId: string, sheetId: string): v
       });
     }
     console.info(`Server statistics tracking started for guild ${guildId}`);
-    void ensureSetup();
-    setInterval(() => { void ensureSetup().then(() => flush()).then(report); }, 60_000);
+    void ensureSetup().then(snapshotMembers);
+    setInterval(() => { void ensureSetup().then(() => flush()).then(snapshotMembers).then(report); }, 60_000);
   });
 
 }
