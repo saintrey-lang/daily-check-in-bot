@@ -8,8 +8,10 @@ export async function GET() {
     const store = new StarplayerSheetsStore();
     await store.setup();
     const submissions = await store.readSubmissions();
+    const [forumPosts, forumSyncedAt] = await Promise.all([store.readForumPosts(), store.readForumSyncTime()]);
     return Response.json({
       ...starplayerSummary(submissions),
+      forumPosts, forumSyncedAt,
       sheetUrl: `https://docs.google.com/spreadsheets/d/${starplayerSheetId()}/edit`,
     });
   } catch (error) {

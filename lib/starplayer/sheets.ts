@@ -1,5 +1,5 @@
 import { GoogleAuth } from "google-auth-library";
-import { STARPLAYER_SHEET_ID, categoryFor, type StarplayerSubmission } from "./core";
+import { STARPLAYER_SHEET_ID, categoryFor, type StarplayerForumPost, type StarplayerSubmission } from "./core";
 
 export const SUBMISSION_HEADERS = [
   "Submission ID", "Submitted At (UTC)", "Discord User ID", "Username", "Display Name",
@@ -7,6 +7,10 @@ export const SUBMISSION_HEADERS = [
   "Discord Message ID", "Channel ID", "Server ID", "Task Date", "Task Title",
 ];
 const CONFIG_HEADERS = ["Key", "Value"];
+export const FORUM_HEADERS = [
+  "Forum Thread ID", "Title", "Author ID", "Author Name", "Created At (UTC)",
+  "Post Content", "Attachments JSON", "Tags JSON", "Discord Post URL", "Reply Count",
+];
 
 type Values = { values?: unknown[][] };
 type Metadata = { sheets?: Array<{ properties?: { title?: string; sheetId?: number } }> };
@@ -56,7 +60,8 @@ export class StarplayerSheetsStore {
   }
 
   async setup(): Promise<void> {
-    const tabs = [["StarplayerSubmissions", SUBMISSION_HEADERS, "N"], ["StarplayerConfig", CONFIG_HEADERS, "B"]] as const;
+    const tabs = [["StarplayerSubmissions", SUBMISSION_HEADERS, "N"], ["StarplayerConfig", CONFIG_HEADERS, "B"],
+      ["StarplayerForumPosts", FORUM_HEADERS, "J"]] as const;
     const metadata = await this.request<Metadata>("?fields=sheets.properties", "GET");
     const existing = new Set((metadata.sheets ?? []).map((sheet) => sheet.properties?.title));
     const missing = tabs.filter(([name]) => !existing.has(name));
@@ -113,5 +118,44 @@ export class StarplayerSheetsStore {
 
   async saveMenuMessageId(id: string): Promise<void> {
     await this.put("StarplayerConfig!A2:B2", [["menuMessageId", id]]);
+  }
+
+  async readForumPosts(): Promise<StarplayerForumPost[]> {
+    const rows = await this.values("StarplayerForumPosts!A2:J");
+    return rows.flatMap((row) => {
+      if (!row[0]) return [];
+      try {
+        const attachments = JSON.parse(String(row[6] || "[]"));
+        const tags = JSON.parse(String(row[7] || "[]"));
+        if (!Array.isArray(attachments) || !Array.isArray(tags)) return [];
+        return [{
+          id: String(row[0]), title: String(row[1] ?? ""), authorId: String(row[2] ?? ""),
+          authorName: String(row[3] ?? ""), createdAt: String(row[4] ?? ""), content: String(row[5] ?? ""),
+          attachments, tags, url: String(row[8] ?? ""), replyCount: Number(row[9] || 0),
+        } satisfies StarplayerForumPost];
+      } catch { return []; }
+    }).sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
+  }
+
+  async readForumSyncTime(): Promise<string | null> {
+    const row = (await this.values("StarplayerConfig!A3:B3"))[0];
+    return row?.[0] === "forumSyncedAt" && row[1] ? String(row[1]) : null;
+  }
+
+  /** Replace the snapshot only after the worker has enumerated every forum thread. */
+  async replaceForumPosts(posts: StarplayerForumPost[]): Promise<void> {
+    const rows = [...posts].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
+      .map((post) => [post.id, post.title, post.authorId, post.authorName, post.createdAt, post.content,
+        JSON.stringify(post.attachments), JSON.stringify(post.tags), post.url, post.replyCount]);
+    const previous = await this.values("StarplayerForumPosts!A2:J");
+    if (JSON.stringify(previous.map((row) => row.map(String))) !== JSON.stringify(rows.map((row) => row.map(String)))) {
+      // Writing empty rows clears removed threads without affecting any other Sheet tabs.
+      const total = Math.max(previous.length, rows.length);
+      for (let offset = 0; offset < total; offset += 250) {
+        const batch = Array.from({ length: Math.min(250, total - offset) }, (_, index) => rows[offset + index] ?? Array(10).fill(""));
+        await this.put(`StarplayerForumPosts!A${offset + 2}:J${offset + batch.length + 1}`, batch);
+      }
+    }
+    await this.put("StarplayerConfig!A3:B3", [["forumSyncedAt", new Date().toISOString()]]);
   }
 }

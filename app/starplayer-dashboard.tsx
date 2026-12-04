@@ -1,7 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { STARPLAYER_CATEGORIES, STARPLAYER_SHEET_ID, type StarplayerCategory, type StarplayerCategoryCounts, type StarplayerSubmission } from "@/lib/starplayer/core";
+import { STARPLAYER_CATEGORIES, STARPLAYER_SHEET_ID, type StarplayerCategory, type StarplayerCategoryCounts, type StarplayerForumPost, type StarplayerSubmission } from "@/lib/starplayer/core";
+import StarplayerComp from "./starplayer-comp";
+
+type CornerSection = "submissions" | "profile" | "top" | "comp";
+const sections: Array<{ id: CornerSection; label: string }> = [
+  { id: "submissions", label: "SUBMISSION TRACKER" }, { id: "profile", label: "SP PROFILE" },
+  { id: "top", label: "TOP SP" }, { id: "comp", label: "SP COMP" },
+];
 
 type Summary = {
   totalSubmissions: number;
@@ -13,6 +20,8 @@ type Summary = {
     categories: StarplayerCategory[]; categoryCounts: StarplayerCategoryCounts; submissions: number; latestAt: string;
   }>;
   recent: StarplayerSubmission[];
+  forumPosts: StarplayerForumPost[];
+  forumSyncedAt: string | null;
   sheetUrl: string;
 };
 
@@ -28,6 +37,9 @@ function submittedAt(value: string): string {
 }
 
 export default function StarplayerDashboard() {
+  const [section, setSection] = useState<CornerSection>("submissions");
+  const [profileQuery, setProfileQuery] = useState("");
+  const [profileId, setProfileId] = useState("");
   const [summary, setSummary] = useState<Summary | null>(null);
   const [error, setError] = useState("");
   const refresh = useCallback(async () => {
@@ -46,12 +58,15 @@ export default function StarplayerDashboard() {
 
   return <section className="starplayer">
     <div className="section-head starplayer-heading"><div>
-      <span className="eyebrow">STARPLAYER TASKS</span>
-      <h2>Submission tracker</h2>
-      <p>Player progress shows how many tasks each player submitted in each category.</p>
-    </div><a className="sheet-link" href={summary?.sheetUrl ?? `https://docs.google.com/spreadsheets/d/${STARPLAYER_SHEET_ID}/edit`} target="_blank" rel="noreferrer">Open Starplayer Sheet</a></div>
+      <span className="eyebrow">GOLDEN SPATULA · STARPLAYER</span>
+      <h2>SP Corner</h2>
+      <p>Track submissions, explore Starplayer profiles, and see the SP Comp forum.</p>
+    </div>{section === "submissions" && <a className="sheet-link" href={summary?.sheetUrl ?? `https://docs.google.com/spreadsheets/d/${STARPLAYER_SHEET_ID}/edit`} target="_blank" rel="noreferrer">Open Starplayer Sheet</a>}</div>
+    <div className="sp-corner-tabs" role="group" aria-label="SP Corner sections">{sections.map((item) => <button key={item.id} type="button"
+      aria-pressed={section === item.id} onClick={() => setSection(item.id)}>{item.label}</button>)}</div>
     {error && <div className="error banner" role="alert">{error}</div>}
-    {!summary ? <div className="loading">Loading Starplayer submissions…</div> : <>
+    {!summary ? <div className="loading">Loading SP Corner…</div> : <div className="sp-section">
+    {section === "submissions" && <>
       <div className="starplayer-totals">
         <div className="stat"><span className="eyebrow">TOTAL SUBMISSIONS</span><b>{summary.totalSubmissions}</b><p>Every recorded entry</p></div>
         <div className="stat"><span className="eyebrow">STARPLAYERS</span><b>{summary.uniquePlayers}</b><p>Unique submitters</p></div>
@@ -81,5 +96,38 @@ export default function StarplayerDashboard() {
         </tbody></table></div> : <p className="empty-state">No submissions recorded yet.</p>}
       </div>
     </>}
+    {section === "profile" && (() => {
+      const matching = summary.players.filter((player) => `${player.displayName} ${player.username} ${player.userId}`.toLowerCase().includes(profileQuery.toLowerCase().trim()));
+      const selected = matching.find((player) => player.userId === profileId) ?? matching[0];
+      return <div className="sp-profile-layout"><div className="starplayer-panel sp-profile-picker">
+        <div className="panel-head"><h3>Find a Starplayer</h3><span>{summary.players.length} profiles</span></div>
+        <label className="sp-search">Search by name or Discord ID
+          <input value={profileQuery} onChange={(event) => setProfileQuery(event.target.value)} placeholder="Search Starplayers…" /></label>
+        <div className="sp-profile-list">{matching.map((player) => <button key={player.userId} type="button" aria-pressed={selected?.userId === player.userId}
+          className={selected?.userId === player.userId ? "selected" : ""} onClick={() => setProfileId(player.userId)}>
+          <span>{player.displayName || player.username}</span><small>{player.categories.length} / 4 categories · {player.submissions} submissions</small></button>)}
+          {!matching.length && <p className="empty-state">No matching Starplayer profiles.</p>}
+        </div></div>
+        {selected && <div className="starplayer-panel sp-profile-detail"><span className="eyebrow">STARPLAYER PROFILE</span>
+          <h3>{selected.displayName || selected.username}</h3><p>@{selected.username} · Discord ID {selected.userId}</p>
+          <div className="sp-profile-numbers"><div><strong>{selected.categories.length}<small> / 4</small></strong><span>Categories completed</span></div>
+            <div><strong>{selected.submissions}</strong><span>Total submissions</span></div></div>
+          <div className="sp-category-progress">{STARPLAYER_CATEGORIES.map((category) => <div key={category.id}>
+            <span>{category.label}</span><b className={selected.categoryCounts[category.id] ? "complete" : ""}>{selected.categoryCounts[category.id] ? `${selected.categoryCounts[category.id]} submitted` : "Not yet"}</b>
+          </div>)}</div><p className="sp-fineprint">Most recent submission: {submittedAt(selected.latestAt)}. Profiles reflect recorded task submissions.</p>
+        </div>}
+      </div>;
+    })()}
+    {section === "top" && <><p className="sp-context">Ranked by categories completed, then total recorded submissions. These are submission leaders, not official competition results.</p>
+      <div className="sp-podium">{summary.players.slice(0, 3).map((player, index) => <article key={player.userId} className="sp-podium-card">
+        <span className="eyebrow">#{index + 1} STARPLAYER</span><strong>{player.displayName || player.username}</strong>
+        <span>{player.categories.length} / 4 categories</span><small>{player.submissions} submissions</small></article>)}</div>
+      <div className="starplayer-panel"><div className="panel-head"><h3>Full ranking</h3><span>{summary.players.length} Starplayers</span></div>
+        {summary.players.length ? <div className="table-scroll"><table><thead><tr><th>Rank</th><th>Starplayer</th><th>Categories completed</th><th>Submissions</th><th>Latest submission</th></tr></thead><tbody>
+          {summary.players.map((player, index) => <tr key={player.userId}><td>#{index + 1}</td><td><strong>{player.displayName || player.username}</strong><small>@{player.username}</small></td><td>{player.categories.length} / 4</td><td>{player.submissions}</td><td>{submittedAt(player.latestAt)}</td></tr>)}
+        </tbody></table></div> : <p className="empty-state">Ranking appears after the first recorded submission.</p>}
+      </div></>}
+    {section === "comp" && <StarplayerComp posts={summary.forumPosts} syncedAt={summary.forumSyncedAt} />}
+    </div>}
   </section>;
 }

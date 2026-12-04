@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { submissionMenu, submissionModal } from "../checkin-worker/starplayer";
-import { STARPLAYER_CATEGORIES, starplayerSummary, todayInManila, validateSubmission, validateTaskDate, validateTaskTitle, type StarplayerSubmission } from "../lib/starplayer/core";
-import { StarplayerSheetsStore, SUBMISSION_HEADERS } from "../lib/starplayer/sheets";
+import { STARPLAYER_CATEGORIES, starplayerSummary, todayInManila, validateSubmission, validateTaskDate, validateTaskTitle, type StarplayerForumPost, type StarplayerSubmission } from "../lib/starplayer/core";
+import { StarplayerSheetsStore, SUBMISSION_HEADERS, FORUM_HEADERS } from "../lib/starplayer/sheets";
+import { listForumThreads } from "../checkin-worker/starplayer-forum";
+import type { ForumChannel, ThreadChannel } from "discord.js";
 
 process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL = "test@example.iam.gserviceaccount.com";
 process.env.GOOGLE_PRIVATE_KEY = "test-private-key";
@@ -90,10 +92,11 @@ describe("Starplayer submissions", () => {
       { properties: { title: "Existing tasks" } },
       { properties: { title: "StarplayerSubmissions" } },
       { properties: { title: "StarplayerConfig" } },
+      { properties: { title: "StarplayerForumPosts" } },
     ] }));
     Object.assign(store, {
       request,
-      values: vi.fn(async (range: string) => range.startsWith("StarplayerSubmissions") ? [SUBMISSION_HEADERS] : [["Key", "Value"]]),
+      values: vi.fn(async (range: string) => range.startsWith("StarplayerSubmissions") ? [SUBMISSION_HEADERS] : range.startsWith("StarplayerForumPosts") ? [FORUM_HEADERS] : [["Key", "Value"]]),
     });
     await store.setup();
     expect(request).toHaveBeenCalledTimes(1);
@@ -105,10 +108,10 @@ describe("Starplayer submissions", () => {
     const put = vi.fn(async () => {});
     Object.assign(store, {
       request: vi.fn(async () => ({ sheets: [
-        { properties: { title: "StarplayerSubmissions" } }, { properties: { title: "StarplayerConfig" } },
+        { properties: { title: "StarplayerSubmissions" } }, { properties: { title: "StarplayerConfig" } }, { properties: { title: "StarplayerForumPosts" } },
       ] })),
       values: vi.fn(async (range: string) => range.startsWith("StarplayerSubmissions")
-        ? [SUBMISSION_HEADERS.slice(0, -1)] : [["Key", "Value"]]),
+        ? [SUBMISSION_HEADERS.slice(0, -1)] : range.startsWith("StarplayerForumPosts") ? [FORUM_HEADERS] : [["Key", "Value"]]),
       put,
     });
     await store.setup();
@@ -120,13 +123,36 @@ describe("Starplayer submissions", () => {
     const put = vi.fn(async () => {});
     Object.assign(store, {
       request: vi.fn(async () => ({ sheets: [
-        { properties: { title: "StarplayerSubmissions" } }, { properties: { title: "StarplayerConfig" } },
+        { properties: { title: "StarplayerSubmissions" } }, { properties: { title: "StarplayerConfig" } }, { properties: { title: "StarplayerForumPosts" } },
       ] })),
       values: vi.fn(async (range: string) => range.startsWith("StarplayerSubmissions")
-        ? [SUBMISSION_HEADERS.slice(0, -2)] : [["Key", "Value"]]),
+        ? [SUBMISSION_HEADERS.slice(0, -2)] : range.startsWith("StarplayerForumPosts") ? [FORUM_HEADERS] : [["Key", "Value"]]),
       put,
     });
     await store.setup();
     expect(put).toHaveBeenCalledExactlyOnceWith("StarplayerSubmissions!M1:N1", [["Task Date", "Task Title"]]);
+  });
+
+  it("replaces the complete forum snapshot, clearing removed posts and preserving attachments", async () => {
+    const store = new StarplayerSheetsStore("a".repeat(24));
+    const post: StarplayerForumPost = { id: "10", title: "Guide", authorId: "2", authorName: "Saint",
+      createdAt: "2026-12-01T00:00:00.000Z", content: "Content", tags: ["Guide"], replyCount: 3,
+      url: "https://discord.com/channels/1/10", attachments: [{ name: "pic.png", url: "https://cdn.discordapp.com/a.png", image: true }] };
+    const put = vi.fn(async () => {});
+    Object.assign(store, { values: vi.fn(async () => [["old"], ["older"]]), put });
+    await store.replaceForumPosts([post]);
+    expect(put).toHaveBeenCalledWith("StarplayerForumPosts!A2:J3", expect.arrayContaining([
+      expect.arrayContaining([post.id, post.title]), Array(10).fill(""),
+    ]));
+    expect(put).toHaveBeenCalledWith("StarplayerConfig!A3:B3", [["forumSyncedAt", expect.any(String)]]);
+  });
+
+  it("lists active and every archived forum page without dropping duplicate threads", async () => {
+    const thread = (id: string, time: number) => ({ id, archiveTimestamp: time }) as ThreadChannel;
+    const archived = vi.fn().mockResolvedValueOnce({ threads: new Map([["1", thread("1", 300)]]), hasMore: true })
+      .mockResolvedValueOnce({ threads: new Map([["2", thread("2", 200)]]), hasMore: false });
+    const forum = { threads: { fetchActive: vi.fn(async () => ({ threads: new Map([["1", thread("1", 300)]]) })), fetchArchived: archived } } as unknown as ForumChannel;
+    expect((await listForumThreads(forum)).map((value) => value.id)).toEqual(["1", "2"]);
+    expect(archived).toHaveBeenNthCalledWith(2, { type: "public", limit: 100, before: new Date(300) });
   });
 });

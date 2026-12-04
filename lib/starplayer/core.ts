@@ -1,5 +1,20 @@
 export const STARPLAYER_CHANNEL_ID = "1552725214868275261";
+export const STARPLAYER_FORUM_ID = "1432971588508319744";
 export const STARPLAYER_SHEET_ID = "1aYqwNCdicmFhsITN9pXQE7shDw8xDeVT-5RUkIL3QsI";
+
+export type StarplayerForumAttachment = { name: string; url: string; image: boolean };
+export type StarplayerForumPost = {
+  id: string;
+  title: string;
+  authorId: string;
+  authorName: string;
+  createdAt: string;
+  content: string;
+  attachments: StarplayerForumAttachment[];
+  tags: string[];
+  url: string;
+  replyCount: number;
+};
 
 export const STARPLAYER_CATEGORIES = [
   { id: "strategy-tips", label: "Strategy & Tips" },
