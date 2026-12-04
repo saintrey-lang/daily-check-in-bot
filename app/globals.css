@@ -809,8 +809,8 @@ body { background: #100b19; }
 .checkin-player-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .checkin-milestone-card time { color: #c9afcd; font-size: 10px; white-space: nowrap; }
 .checkin-milestone-empty { color: #c8aecf; font-size: 12px; }
-@media (max-width: 1420px) { .topbar-right { display: flex; position: absolute; right: 20px; top: 15px; } .dashboard-tabs { grid-column: 1 / -1; justify-self: center; margin-top: 50px; } }
-@media (max-width: 900px) { .dashboard-tabs { margin-top: 46px; } .checkin-status-stats, .checkin-milestones { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1420px) { .topbar { grid-template-columns: minmax(165px, 1fr) auto minmax(120px, 1fr); } .topbar-right { display: flex; position: static; } .dashboard-tabs { grid-column: auto; margin-top: 0; } }
+@media (max-width: 900px) { .topbar-right { margin-left: auto; } .dashboard-tabs { order: 3; justify-content: center; margin-top: 0; } .checkin-status-stats, .checkin-milestones { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .checkin-status-hero, .checkin-status-stats, .checkin-milestones, .admin-signin { grid-template-columns: 1fr; } .checkin-status-art { min-height: 220px; order: -1; } .admin-signin { gap: 10px; } }
 @media (max-width: 480px) { .topbar-right { right: 12px; } .topbar-right .avatar { display: none; } .dashboard-tabs button { font-size: 9px; } }
 @media (max-width: 900px) {
