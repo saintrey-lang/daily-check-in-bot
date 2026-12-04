@@ -1,5 +1,5 @@
 import { GoogleAuth } from "google-auth-library";
-import { STARPLAYER_SHEET_ID, categoryFor, type StarplayerForumPost, type StarplayerSubmission } from "./core";
+import { STARPLAYER_SHEET_ID, categoryFor, type StarplayerForumPost, type StarplayerRoleMember, type StarplayerSubmission } from "./core";
 
 export const SUBMISSION_HEADERS = [
   "Submission ID", "Submitted At (UTC)", "Discord User ID", "Username", "Display Name",
@@ -11,6 +11,7 @@ export const FORUM_HEADERS = [
   "Forum Thread ID", "Title", "Author ID", "Author Name", "Created At (UTC)",
   "Post Content", "Attachments JSON", "Tags JSON", "Discord Post URL", "Reply Count",
 ];
+export const MEMBER_HEADERS = ["Discord User ID", "Username", "Display Name", "Avatar URL"];
 
 type Values = { values?: unknown[][] };
 type Metadata = { sheets?: Array<{ properties?: { title?: string; sheetId?: number } }> };
@@ -61,7 +62,7 @@ export class StarplayerSheetsStore {
 
   async setup(): Promise<void> {
     const tabs = [["StarplayerSubmissions", SUBMISSION_HEADERS, "N"], ["StarplayerConfig", CONFIG_HEADERS, "B"],
-      ["StarplayerForumPosts", FORUM_HEADERS, "J"]] as const;
+      ["StarplayerForumPosts", FORUM_HEADERS, "J"], ["StarplayerMembers", MEMBER_HEADERS, "D"]] as const;
     const metadata = await this.request<Metadata>("?fields=sheets.properties", "GET");
     const existing = new Set((metadata.sheets ?? []).map((sheet) => sheet.properties?.title));
     const missing = tabs.filter(([name]) => !existing.has(name));
@@ -140,6 +141,34 @@ export class StarplayerSheetsStore {
   async readForumSyncTime(): Promise<string | null> {
     const row = (await this.values("StarplayerConfig!A3:B3"))[0];
     return row?.[0] === "forumSyncedAt" && row[1] ? String(row[1]) : null;
+  }
+
+  async readRoleMembers(): Promise<StarplayerRoleMember[]> {
+    const rows = await this.values("StarplayerMembers!A2:D");
+    return rows.flatMap((row) => row[0] ? [{
+      userId: String(row[0]), username: String(row[1] ?? ""),
+      displayName: String(row[2] ?? ""), avatarUrl: String(row[3] ?? ""),
+    }] : []);
+  }
+
+  async readRoleSyncTime(): Promise<string | null> {
+    const row = (await this.values("StarplayerConfig!A4:B4"))[0];
+    return row?.[0] === "roleSyncedAt" && row[1] ? String(row[1]) : null;
+  }
+
+  /** Only publish a complete role roster; clear members who no longer have the SP role. */
+  async replaceRoleMembers(members: StarplayerRoleMember[]): Promise<void> {
+    const rows = [...members].sort((a, b) => a.userId.localeCompare(b.userId))
+      .map((member) => [member.userId, member.username, member.displayName, member.avatarUrl]);
+    const previous = await this.values("StarplayerMembers!A2:D");
+    if (JSON.stringify(previous.map((row) => row.map(String))) !== JSON.stringify(rows)) {
+      const total = Math.max(previous.length, rows.length);
+      for (let offset = 0; offset < total; offset += 250) {
+        const batch = Array.from({ length: Math.min(250, total - offset) }, (_, index) => rows[offset + index] ?? Array(4).fill(""));
+        await this.put(`StarplayerMembers!A${offset + 2}:D${offset + batch.length + 1}`, batch);
+      }
+    }
+    await this.put("StarplayerConfig!A4:B4", [["roleSyncedAt", new Date().toISOString()]]);
   }
 
   /** Replace the snapshot only after the worker has enumerated every forum thread. */

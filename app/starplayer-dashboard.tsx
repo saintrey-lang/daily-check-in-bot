@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { STARPLAYER_CATEGORIES, STARPLAYER_SHEET_ID, type StarplayerCategory, type StarplayerCategoryCounts, type StarplayerForumPost, type StarplayerSubmission } from "@/lib/starplayer/core";
+import { STARPLAYER_CATEGORIES, STARPLAYER_SHEET_ID, type StarplayerCategory, type StarplayerCategoryCounts, type StarplayerForumPost, type StarplayerRoleMember, type StarplayerSubmission } from "@/lib/starplayer/core";
 import StarplayerComp from "./starplayer-comp";
 
 type CornerSection = "submissions" | "profile" | "top" | "comp";
@@ -22,6 +22,8 @@ type Summary = {
   recent: StarplayerSubmission[];
   forumPosts: StarplayerForumPost[];
   forumSyncedAt: string | null;
+  roleMembers: StarplayerRoleMember[];
+  roleSyncedAt: string | null;
   sheetUrl: string;
 };
 
@@ -36,10 +38,16 @@ function submittedAt(value: string): string {
   return value ? `${value.replace("T", " ").slice(0, 16)} UTC` : "—";
 }
 
+function safeAvatar(value: string): string | null {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname === "cdn.discordapp.com" ? url.href : null;
+  } catch { return null; }
+}
+
 export default function StarplayerDashboard() {
   const [section, setSection] = useState<CornerSection>("submissions");
   const [profileQuery, setProfileQuery] = useState("");
-  const [profileId, setProfileId] = useState("");
   const [summary, setSummary] = useState<Summary | null>(null);
   const [error, setError] = useState("");
   const refresh = useCallback(async () => {
@@ -97,25 +105,34 @@ export default function StarplayerDashboard() {
       </div>
     </>}
     {section === "profile" && (() => {
-      const matching = summary.players.filter((player) => `${player.displayName} ${player.username} ${player.userId}`.toLowerCase().includes(profileQuery.toLowerCase().trim()));
-      const selected = matching.find((player) => player.userId === profileId) ?? matching[0];
-      return <div className="sp-profile-layout"><div className="starplayer-panel sp-profile-picker">
-        <div className="panel-head"><h3>Find a Starplayer</h3><span>{summary.players.length} profiles</span></div>
-        <label className="sp-search">Search by name or Discord ID
-          <input value={profileQuery} onChange={(event) => setProfileQuery(event.target.value)} placeholder="Search Starplayers…" /></label>
-        <div className="sp-profile-list">{matching.map((player) => <button key={player.userId} type="button" aria-pressed={selected?.userId === player.userId}
-          className={selected?.userId === player.userId ? "selected" : ""} onClick={() => setProfileId(player.userId)}>
-          <span>{player.displayName || player.username}</span><small>{player.categories.length} / 4 categories · {player.submissions} {player.submissions === 1 ? "submission" : "submissions"}</small></button>)}
-          {!matching.length && <p className="empty-state">No matching Starplayer profiles.</p>}
-        </div></div>
-        {selected && <div className="starplayer-panel sp-profile-detail"><span className="eyebrow">STARPLAYER PROFILE</span>
-          <h3>{selected.displayName || selected.username}</h3><p>@{selected.username} · Discord ID {selected.userId}</p>
-          <div className="sp-profile-numbers"><div><strong>{selected.categories.length}<small> / 4</small></strong><span>Categories completed</span></div>
-            <div><strong>{selected.submissions}</strong><span>Total submissions</span></div></div>
-          <div className="sp-category-progress">{STARPLAYER_CATEGORIES.map((category) => <div key={category.id}>
-            <span>{category.label}</span><b className={selected.categoryCounts[category.id] ? "complete" : ""}>{selected.categoryCounts[category.id] ? `${selected.categoryCounts[category.id]} submitted` : "Not yet"}</b>
-          </div>)}</div><p className="sp-fineprint">Most recent submission: {submittedAt(selected.latestAt)}. Profiles reflect recorded task submissions.</p>
-        </div>}
+      const progress = new Map(summary.players.map((player) => [player.userId, player]));
+      const matching = [...summary.roleMembers].sort((a, b) => a.displayName.localeCompare(b.displayName))
+        .filter((member) => `${member.displayName} ${member.username} ${member.userId}`.toLowerCase().includes(profileQuery.toLowerCase().trim()));
+      return <div className="sp-profile-page"><div className="sp-profile-toolbar">
+        <div><span className="eyebrow">THE STARPLAYER ROSTER</span><h3>Meet the SPs</h3>
+          <p>{summary.roleMembers.length} players with the SP role · Discord names and avatars</p></div>
+        <label className="sp-search">Find a player
+          <input value={profileQuery} onChange={(event) => setProfileQuery(event.target.value)} placeholder="Name, username, or Discord ID" /></label>
+      </div>
+      {summary.roleSyncedAt ? <p className="sp-profile-sync">Role roster refreshed {new Date(summary.roleSyncedAt).toLocaleString("en-US", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" })} PHT · Showing {matching.length} of {summary.roleMembers.length}</p>
+        : <p className="sp-profile-sync">Waiting for the first Discord SP role sync. The worker needs the Server Members Intent enabled.</p>}
+      <div className="sp-profile-grid">{matching.map((member) => {
+        const player = progress.get(member.userId);
+        const avatar = safeAvatar(member.avatarUrl);
+        return <article className="sp-member-card" key={member.userId}>
+          <div className="sp-member-card-top"><span className="eyebrow">GOLDEN SPATULA · STARPLAYER</span><span className="sp-member-badge">✦ SP</span></div>
+          <div className="sp-member-identity"><div className="sp-member-avatar"><span>{(member.displayName || member.username).slice(0, 1).toUpperCase()}</span>
+            {avatar && <img src={avatar} alt="" loading="lazy" onError={(event) => { event.currentTarget.style.display = "none"; }} />}</div>
+            <div><h4>{member.displayName || member.username}</h4><p>@{member.username}</p></div></div>
+          <div className="sp-member-metrics"><div><b>{player?.categories.length ?? 0}<small> / 4</small></b><span>Categories</span></div>
+            <div><b>{player?.submissions ?? 0}</b><span>Submissions</span></div></div>
+          <div className="sp-member-categories">{STARPLAYER_CATEGORIES.map((category) => {
+            const count = player?.categoryCounts[category.id] ?? 0;
+            return <span key={category.id} className={count ? "complete" : ""}>{category.label} <b>{count || "—"}</b></span>;
+          })}</div>
+        </article>;
+      })}</div>
+      {summary.roleSyncedAt && !matching.length && <p className="empty-state">{profileQuery ? "No SP members match that search." : "No members currently have the SP role."}</p>}
       </div>;
     })()}
     {section === "top" && <><p className="sp-context">Ranked by categories completed, then total recorded submissions. These are submission leaders, not official competition results.</p>

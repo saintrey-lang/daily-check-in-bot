@@ -5,6 +5,7 @@ import { processCheckin, ensureDailyPrompt } from "../lib/checkin/service";
 import { CheckinSheetsStore } from "../lib/checkin/sheets";
 import { attachStarplayer } from "./starplayer";
 import { attachStarplayerForum } from "./starplayer-forum";
+import { attachStarplayerMembers } from "./starplayer-members";
 import { attachStats } from "./stats";
 
 const token = process.env.DISCORD_BOT_TOKEN?.trim();
@@ -154,6 +155,7 @@ client.once(Events.ClientReady, () => {
 client.on(Events.Error, (error) => console.error("Discord connection error.", error));
 attachStarplayer(client, initialConfig.guildId);
 attachStarplayerForum(client, initialConfig.guildId);
+attachStarplayerMembers(client, initialConfig.guildId);
 attachStats(client, initialConfig.guildId, initialConfig.sheetId);
 
 await store.setup();

@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { submissionMenu, submissionModal } from "../checkin-worker/starplayer";
-import { STARPLAYER_CATEGORIES, starplayerSummary, todayInManila, validateSubmission, validateTaskDate, validateTaskTitle, type StarplayerForumPost, type StarplayerSubmission } from "../lib/starplayer/core";
-import { StarplayerSheetsStore, SUBMISSION_HEADERS, FORUM_HEADERS } from "../lib/starplayer/sheets";
+import { STARPLAYER_CATEGORIES, STARPLAYER_ROLE_ID, starplayerSummary, todayInManila, validateSubmission, validateTaskDate, validateTaskTitle, type StarplayerForumPost, type StarplayerSubmission } from "../lib/starplayer/core";
+import { StarplayerSheetsStore, SUBMISSION_HEADERS, FORUM_HEADERS, MEMBER_HEADERS } from "../lib/starplayer/sheets";
 import { forumPost, listForumThreads } from "../checkin-worker/starplayer-forum";
+import { listStarplayerMembers } from "../checkin-worker/starplayer-members";
 import type { ForumChannel, ThreadChannel } from "discord.js";
 
 process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL = "test@example.iam.gserviceaccount.com";
@@ -93,10 +94,11 @@ describe("Starplayer submissions", () => {
       { properties: { title: "StarplayerSubmissions" } },
       { properties: { title: "StarplayerConfig" } },
       { properties: { title: "StarplayerForumPosts" } },
+      { properties: { title: "StarplayerMembers" } },
     ] }));
     Object.assign(store, {
       request,
-      values: vi.fn(async (range: string) => range.startsWith("StarplayerSubmissions") ? [SUBMISSION_HEADERS] : range.startsWith("StarplayerForumPosts") ? [FORUM_HEADERS] : [["Key", "Value"]]),
+      values: vi.fn(async (range: string) => range.startsWith("StarplayerSubmissions") ? [SUBMISSION_HEADERS] : range.startsWith("StarplayerForumPosts") ? [FORUM_HEADERS] : range.startsWith("StarplayerMembers") ? [MEMBER_HEADERS] : [["Key", "Value"]]),
     });
     await store.setup();
     expect(request).toHaveBeenCalledTimes(1);
@@ -108,10 +110,10 @@ describe("Starplayer submissions", () => {
     const put = vi.fn(async () => {});
     Object.assign(store, {
       request: vi.fn(async () => ({ sheets: [
-        { properties: { title: "StarplayerSubmissions" } }, { properties: { title: "StarplayerConfig" } }, { properties: { title: "StarplayerForumPosts" } },
+        { properties: { title: "StarplayerSubmissions" } }, { properties: { title: "StarplayerConfig" } }, { properties: { title: "StarplayerForumPosts" } }, { properties: { title: "StarplayerMembers" } },
       ] })),
       values: vi.fn(async (range: string) => range.startsWith("StarplayerSubmissions")
-        ? [SUBMISSION_HEADERS.slice(0, -1)] : range.startsWith("StarplayerForumPosts") ? [FORUM_HEADERS] : [["Key", "Value"]]),
+        ? [SUBMISSION_HEADERS.slice(0, -1)] : range.startsWith("StarplayerForumPosts") ? [FORUM_HEADERS] : range.startsWith("StarplayerMembers") ? [MEMBER_HEADERS] : [["Key", "Value"]]),
       put,
     });
     await store.setup();
@@ -123,10 +125,10 @@ describe("Starplayer submissions", () => {
     const put = vi.fn(async () => {});
     Object.assign(store, {
       request: vi.fn(async () => ({ sheets: [
-        { properties: { title: "StarplayerSubmissions" } }, { properties: { title: "StarplayerConfig" } }, { properties: { title: "StarplayerForumPosts" } },
+        { properties: { title: "StarplayerSubmissions" } }, { properties: { title: "StarplayerConfig" } }, { properties: { title: "StarplayerForumPosts" } }, { properties: { title: "StarplayerMembers" } },
       ] })),
       values: vi.fn(async (range: string) => range.startsWith("StarplayerSubmissions")
-        ? [SUBMISSION_HEADERS.slice(0, -2)] : range.startsWith("StarplayerForumPosts") ? [FORUM_HEADERS] : [["Key", "Value"]]),
+        ? [SUBMISSION_HEADERS.slice(0, -2)] : range.startsWith("StarplayerForumPosts") ? [FORUM_HEADERS] : range.startsWith("StarplayerMembers") ? [MEMBER_HEADERS] : [["Key", "Value"]]),
       put,
     });
     await store.setup();
@@ -145,6 +147,29 @@ describe("Starplayer submissions", () => {
       expect.arrayContaining([post.id, post.title]), Array(10).fill(""),
     ]));
     expect(put).toHaveBeenCalledWith("StarplayerConfig!A3:B3", [["forumSyncedAt", expect.any(String)]]);
+  });
+
+  it("pages through all Discord members and keeps only SP role holders with their avatars", async () => {
+    const page = Array.from({ length: 1000 }, (_, index) => ({ user: { id: String(index + 1000), username: `user${index}`, avatar: null }, roles: [] as string[] }));
+    page[3].roles = [STARPLAYER_ROLE_ID];
+    const last = [{ user: { id: "2000", username: "featured", global_name: "Featured", avatar: "a_icon" }, nick: "Player One", roles: [STARPLAYER_ROLE_ID] }];
+    const fetchPage = vi.fn(async (after?: string) => after ? last : page);
+    const members = await listStarplayerMembers(fetchPage, "1293483684888055840");
+    expect(fetchPage).toHaveBeenNthCalledWith(2, "1999");
+    expect(members).toHaveLength(2);
+    expect(members[0].avatarUrl).toMatch(/^https:\/\/cdn\.discordapp\.com\/embed\/avatars\/\d\.png$/);
+    expect(members[1]).toMatchObject({ userId: "2000", displayName: "Player One", avatarUrl: "https://cdn.discordapp.com/avatars/2000/a_icon.gif?size=128" });
+  });
+
+  it("replaces SP roster rows so removed role holders disappear from the site", async () => {
+    const store = new StarplayerSheetsStore("a".repeat(24));
+    const put = vi.fn(async () => {});
+    Object.assign(store, { values: vi.fn(async () => [["old", "Old", "Old", "avatar"], ["older"]]), put });
+    await store.replaceRoleMembers([{ userId: "123", username: "saint", displayName: "Saint", avatarUrl: "https://cdn.discordapp.com/embed/avatars/0.png" }]);
+    expect(put).toHaveBeenCalledWith("StarplayerMembers!A2:D3", [
+      ["123", "saint", "Saint", "https://cdn.discordapp.com/embed/avatars/0.png"], Array(4).fill(""),
+    ]);
+    expect(put).toHaveBeenCalledWith("StarplayerConfig!A4:B4", [["roleSyncedAt", expect.any(String)]]);
   });
 
   it("lists active and every archived forum page without dropping duplicate threads", async () => {
