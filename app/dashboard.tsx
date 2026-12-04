@@ -213,7 +213,7 @@ export default function Dashboard() {
   const unsavedCodes = Boolean(status && codes.some((code, index) => code.trim().toUpperCase() !== status.config.codes[index]));
   return <div className="shell">
     <header className="topbar">
-      <div className="brand"><span className="brand-mark">✦</span><div><b>GOLDEN SPATULA</b><small>ENCHANTED WILDS</small></div></div>
+      <div className="brand"><span className="brand-mark" aria-hidden="true">✦</span><div><b>GOLDEN SPATULA</b><small>PRISMATIC TOUR</small></div></div>
       <div className="dashboard-tabs" role="tablist" aria-label="Dashboard sections">
         <button id="checkin-tab" type="button" role="tab" aria-controls="checkin-panel" aria-selected={tab === "checkin"} tabIndex={tab === "checkin" ? 0 : -1} onClick={() => selectTab("checkin")} onKeyDown={(event) => { if (event.key === "ArrowRight") { selectTab("starplayer"); document.getElementById("starplayer-tab")?.focus(); } }}>DAILY CHECK-IN</button>
         <span className="tab-divider" aria-hidden="true">|</span>
@@ -227,14 +227,21 @@ export default function Dashboard() {
         <span className="tab-divider" aria-hidden="true">|</span>
         <button id="community-tab" type="button" role="tab" aria-controls="community-panel" aria-selected={tab === "community"} tabIndex={tab === "community" ? 0 : -1} onClick={() => selectTab("community")} onKeyDown={(event) => { if (event.key === "ArrowLeft") { selectTab("channels"); document.getElementById("channels-tab")?.focus(); } }}>COMMUNITY SUMMARY</button>
       </div>
-      <span className="topbar-right">EVENT CONTROL CENTER <span className="avatar">GS</span></span>
+      <span className="topbar-right">COMMAND CENTER <span className="avatar">GS</span></span>
     </header>
     <main className="content">
-      <div className="campaign-hero"><Image className="campaign-art" src="/anniversary-checkin-banner.jpg" alt="Golden Spatula second anniversary check-in celebration artwork" fill priority sizes="100vw" /><span className="hero-fade" aria-hidden="true" /></div>
+      <div className="campaign-hero">
+        <Image className="campaign-art" src="/prismatic-tour-cover.webp" alt="Golden Spatula Prismatic Tour artwork featuring the campaign characters" fill priority sizes="100vw" />
+        <span className="hero-fade" aria-hidden="true" />
+        <div className="hero-caption" aria-hidden="true"><span>GOLDEN SPATULA <i /> PRISMATIC TOUR</span><span>CAMPAIGN COMMAND CENTER</span></div>
+      </div>
       <div className="content-inner">
         <section id="checkin-panel" role="tabpanel" aria-labelledby="checkin-tab" hidden={tab !== "checkin"}>
         <nav className="section-nav" aria-label="Daily check-in sections"><a href="#overview">Overview</a><a href="#messages">Embed messages</a><a href="#schedule">Codes & time</a>{status && <a href={`https://docs.google.com/spreadsheets/d/${status.config.sheetId}/edit`} target="_blank" rel="noreferrer">Check-in Sheet ↗</a>}</nav>
-        <section className="intro" id="overview"><span className="eyebrow">EVENT CONTROL CENTER</span><div className="intro-row"><div><h1>Daily Check-In <span>✦</span></h1><p>Shape the message. Set the code. Let the streak begin.</p></div><span className={`status-pill ${phase === "LIVE" ? "live" : ""}`}><span /> {phase}</span></div></section>
+        <section className="intro" id="overview">
+          <div className="intro-copy"><span className="eyebrow">PRISMATIC TOUR / EVENT CONTROL</span><div className="intro-row"><div><h1>Prismatic <em>Check-In</em><span> ✦</span></h1><p>Shape the message. Set the code. Let the streak begin.</p></div><span className={`status-pill ${phase === "LIVE" ? "live" : ""}`}><span /> {phase}</span></div></div>
+          <div className="intro-art"><Image src="/prismatic-checkin-poster.webp" alt="Prismatic Check-In event artwork and fifteen day rewards" fill sizes="(max-width: 760px) 100vw, 42vw" /></div>
+        </section>
         {notification && <div className="notice" role="status">{notification}</div>}
         {error && <div className="error banner" role="alert">{error}</div>}
         {!status || !prompt || !success ? <div className="loading">Loading your check-in workspace…</div> : <>
