@@ -2,10 +2,13 @@ import { localDateAt } from "@/lib/checkin/core";
 import { buildChannelChecklist } from "@/lib/stats/channel-checklist";
 import { shiftDate, validStatsDate } from "@/lib/stats/core";
 import { statsDashboardSnapshot } from "@/lib/stats/dashboard-snapshot";
+import { requireAdmin } from "@/lib/admin/auth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
+  const denied = requireAdmin(request);
+  if (denied) return denied;
   const timeZone = process.env.CHECKIN_TIMEZONE?.trim() || "Asia/Manila";
   const today = localDateAt(new Date(), timeZone);
   const params = new URL(request.url).searchParams;

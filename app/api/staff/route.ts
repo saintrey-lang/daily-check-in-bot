@@ -3,6 +3,7 @@ import { requireSameOrigin } from "@/lib/request";
 import { observedStaff, staffPerformance, STAFF_ROLE_IDS, validatePins } from "@/lib/staff/core";
 import { shiftDate } from "@/lib/stats/core";
 import { StatsSheetsStore, type StaffSnapshot } from "@/lib/stats/sheets";
+import { requireAdmin } from "@/lib/admin/auth";
 
 export const dynamic = "force-dynamic";
 const timeZone = process.env.CHECKIN_TIMEZONE?.trim() || "Asia/Manila";
@@ -28,6 +29,8 @@ function roster(data: StaffSnapshot) {
 }
 
 export async function GET(request: Request) {
+  const denied = requireAdmin(request);
+  if (denied) return denied;
   try {
     const data = await snapshot();
     const today = localDateAt(new Date(), timeZone);
@@ -48,6 +51,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const unauthorized = requireAdmin(request);
+  if (unauthorized) return unauthorized;
   const denied = requireSameOrigin(request);
   if (denied) return denied;
   try {

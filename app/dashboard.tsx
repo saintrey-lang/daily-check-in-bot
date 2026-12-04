@@ -8,8 +8,15 @@ import ServerStatsDashboard from "./server-stats-dashboard";
 import StaffCornerDashboard from "./staff-corner-dashboard";
 import ChannelChecklistDashboard from "./channel-checklist-dashboard";
 import CommunitySummaryDashboard from "./community-summary-dashboard";
+import CheckinStatus from "./checkin-status";
 
-type DashboardTab = "checkin" | "starplayer" | "staff" | "stats" | "channels" | "community";
+type DashboardTab = "starplayer" | "checkin-status" | "admin";
+type AdminTab = "checkin" | "staff" | "stats" | "channels" | "community";
+const adminSections: Array<{ id: AdminTab; label: string }> = [
+  { id: "checkin", label: "DAILY CHECK-IN" }, { id: "staff", label: "STAFF CORNER" },
+  { id: "stats", label: "SERVER STATS" }, { id: "channels", label: "CHANNEL CHECK-LIST" },
+  { id: "community", label: "COMMUNITY SUMMARY" },
+];
 
 type Status = {
   config: CheckinConfig; window: CheckinWindow | null;
@@ -68,7 +75,13 @@ function EmbedEditor({ label, prefix, value, onChange, status, code, resetTime }
 }
 
 export default function Dashboard() {
-  const [tab, setTab] = useState<DashboardTab>("checkin");
+  const [tab, setTab] = useState<DashboardTab>("starplayer");
+  const [adminTab, setAdminTab] = useState<AdminTab>("checkin");
+  const [adminSession, setAdminSession] = useState<"loading" | "anonymous" | "authenticated">("loading");
+  const [adminUsername, setAdminUsername] = useState("");
+  const [adminPassword, setAdminPassword] = useState("");
+  const [adminError, setAdminError] = useState("");
+  const [adminWorking, setAdminWorking] = useState(false);
   const [status, setStatus] = useState<Status | null>(null);
   const [prompt, setPrompt] = useState<Editor | null>(null);
   const [success, setSuccess] = useState<Editor | null>(null);
@@ -85,6 +98,7 @@ export default function Dashboard() {
   const refresh = useCallback(async (reset = false) => {
     const response = await fetch("/api/status", { cache: "no-store" });
     const data = await response.json();
+    if (response.status === 401) { setAdminSession("anonymous"); setStatus(null); initialized.current = false; }
     if (!response.ok) throw new Error(data.error || "Could not load dashboard.");
     setStatus(data as Status);
     if (!initialized.current || reset) {
@@ -97,14 +111,29 @@ export default function Dashboard() {
   }, []);
 
   useEffect(() => {
-    if (tab !== "checkin") return;
+    if (tab !== "admin" || adminTab !== "checkin" || adminSession !== "authenticated") return;
     void refresh().catch((caught) => setError(caught instanceof Error ? caught.message : "Could not load dashboard."));
     const timer = window.setInterval(() => { void refresh().catch(() => {}); }, 60_000);
     return () => window.clearInterval(timer);
-  }, [refresh, tab]);
+  }, [refresh, tab, adminTab, adminSession]);
 
   useEffect(() => {
-    const fromHash = () => setTab(window.location.hash === "#starplayer" ? "starplayer" : window.location.hash === "#staff-corner" ? "staff" : window.location.hash === "#server-stats" ? "stats" : window.location.hash === "#channel-checklist" ? "channels" : window.location.hash === "#community-summary" ? "community" : "checkin");
+    let alive = true;
+    void fetch("/api/admin/session", { cache: "no-store" }).then((response) => response.json())
+      .then((result) => { if (alive) setAdminSession(result.authenticated ? "authenticated" : "anonymous"); })
+      .catch(() => { if (alive) setAdminSession("anonymous"); });
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    const fromHash = () => {
+      const hash = window.location.hash;
+      if (hash === "#checkin-status") setTab("checkin-status");
+      else if (hash === "#admin" || ["#daily-check-in", "#staff-corner", "#server-stats", "#channel-checklist", "#community-summary"].includes(hash)) {
+        setTab("admin");
+        setAdminTab(hash === "#staff-corner" ? "staff" : hash === "#server-stats" ? "stats" : hash === "#channel-checklist" ? "channels" : hash === "#community-summary" ? "community" : "checkin");
+      } else setTab("starplayer");
+    };
     fromHash();
     window.addEventListener("hashchange", fromHash);
     return () => window.removeEventListener("hashchange", fromHash);
@@ -112,8 +141,30 @@ export default function Dashboard() {
 
   function selectTab(next: DashboardTab) {
     setTab(next);
-    window.history.replaceState(null, "", next === "starplayer" ? "#starplayer" : next === "staff" ? "#staff-corner" : next === "stats" ? "#server-stats" : next === "channels" ? "#channel-checklist" : next === "community" ? "#community-summary" : "#daily-check-in");
+    window.history.replaceState(null, "", next === "starplayer" ? "#starplayer" : next === "checkin-status" ? "#checkin-status" : "#admin");
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function signIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setAdminWorking(true); setAdminError("");
+    try {
+      const response = await fetch("/api/admin/login", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username: adminUsername.trim(), password: adminPassword }) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Admin sign-in failed.");
+      setAdminSession("authenticated"); setAdminPassword("");
+    } catch (caught) { setAdminError(caught instanceof Error ? caught.message : "Admin sign-in failed."); }
+    finally { setAdminWorking(false); }
+  }
+
+  async function signOut() {
+    setAdminError("");
+    try {
+      const response = await fetch("/api/admin/logout", { method: "POST" });
+      if (!response.ok) throw new Error("Could not sign out. Please try again.");
+      setAdminSession("anonymous"); setStatus(null); initialized.current = false;
+      selectTab("starplayer");
+    } catch (caught) { setAdminError(caught instanceof Error ? caught.message : "Could not sign out."); }
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -211,23 +262,18 @@ export default function Dashboard() {
   const draftCode = codes[(status?.window?.day ?? 1) - 1] ?? status?.window?.code ?? "";
   const pendingCode = Boolean(status?.window && draftCode !== status.window.code);
   const unsavedCodes = Boolean(status && codes.some((code, index) => code.trim().toUpperCase() !== status.config.codes[index]));
+  const adminActive = tab === "admin" && adminSession === "authenticated";
   return <div className="shell">
     <header className="topbar">
       <div className="brand"><span className="brand-mark" aria-hidden="true">✦</span><div><b>GOLDEN SPATULA</b><small>PRISMATIC TOUR</small></div></div>
       <div className="dashboard-tabs" role="tablist" aria-label="Dashboard sections">
-        <button id="checkin-tab" type="button" role="tab" aria-controls="checkin-panel" aria-selected={tab === "checkin"} tabIndex={tab === "checkin" ? 0 : -1} onClick={() => selectTab("checkin")} onKeyDown={(event) => { if (event.key === "ArrowRight") { selectTab("starplayer"); document.getElementById("starplayer-tab")?.focus(); } }}>DAILY CHECK-IN</button>
+        <button id="starplayer-tab" type="button" role="tab" aria-controls="starplayer-panel" aria-selected={tab === "starplayer"} tabIndex={tab === "starplayer" ? 0 : -1} onClick={() => selectTab("starplayer")}>SP CORNER</button>
         <span className="tab-divider" aria-hidden="true">|</span>
-        <button id="starplayer-tab" type="button" role="tab" aria-controls="starplayer-panel" aria-selected={tab === "starplayer"} tabIndex={tab === "starplayer" ? 0 : -1} onClick={() => selectTab("starplayer")} onKeyDown={(event) => { if (event.key === "ArrowLeft") { selectTab("checkin"); document.getElementById("checkin-tab")?.focus(); } if (event.key === "ArrowRight") { selectTab("staff"); document.getElementById("staff-tab")?.focus(); } }}>SP CORNER</button>
-        <span className="tab-divider" aria-hidden="true">|</span>
-        <button id="staff-tab" type="button" role="tab" aria-controls="staff-panel" aria-selected={tab === "staff"} tabIndex={tab === "staff" ? 0 : -1} onClick={() => selectTab("staff")} onKeyDown={(event) => { if (event.key === "ArrowLeft") { selectTab("starplayer"); document.getElementById("starplayer-tab")?.focus(); } if (event.key === "ArrowRight") { selectTab("stats"); document.getElementById("stats-tab")?.focus(); } }}>STAFF CORNER</button>
-        <span className="tab-divider" aria-hidden="true">|</span>
-        <button id="stats-tab" type="button" role="tab" aria-controls="stats-panel" aria-selected={tab === "stats"} tabIndex={tab === "stats" ? 0 : -1} onClick={() => selectTab("stats")} onKeyDown={(event) => { if (event.key === "ArrowLeft") { selectTab("staff"); document.getElementById("staff-tab")?.focus(); } if (event.key === "ArrowRight") { selectTab("channels"); document.getElementById("channels-tab")?.focus(); } }}>SERVER STATS</button>
-        <span className="tab-divider" aria-hidden="true">|</span>
-        <button id="channels-tab" type="button" role="tab" aria-controls="channels-panel" aria-selected={tab === "channels"} tabIndex={tab === "channels" ? 0 : -1} onClick={() => selectTab("channels")} onKeyDown={(event) => { if (event.key === "ArrowLeft") { selectTab("stats"); document.getElementById("stats-tab")?.focus(); } if (event.key === "ArrowRight") { selectTab("community"); document.getElementById("community-tab")?.focus(); } }}>CHANNEL CHECK-LIST</button>
-        <span className="tab-divider" aria-hidden="true">|</span>
-        <button id="community-tab" type="button" role="tab" aria-controls="community-panel" aria-selected={tab === "community"} tabIndex={tab === "community" ? 0 : -1} onClick={() => selectTab("community")} onKeyDown={(event) => { if (event.key === "ArrowLeft") { selectTab("channels"); document.getElementById("channels-tab")?.focus(); } }}>COMMUNITY SUMMARY</button>
+        <button id="checkin-status-tab" type="button" role="tab" aria-controls="checkin-status-panel" aria-selected={tab === "checkin-status"} tabIndex={tab === "checkin-status" ? 0 : -1} onClick={() => selectTab("checkin-status")}>DAILY CHECK-IN STATUS</button>
+        {adminSession === "authenticated" && <><span className="tab-divider" aria-hidden="true">|</span>
+          <button id="admin-tab" type="button" role="tab" aria-controls="admin-panel" aria-selected={tab === "admin"} tabIndex={tab === "admin" ? 0 : -1} onClick={() => selectTab("admin")}>ADMIN PANEL</button></>}
       </div>
-      <span className="topbar-right">COMMAND CENTER <span className="avatar">GS</span></span>
+      <div className="topbar-right">{adminSession === "authenticated" ? <button type="button" className="admin-utility" onClick={() => void signOut()}>SIGN OUT</button> : <button type="button" className="admin-utility" onClick={() => selectTab("admin")}>ADMIN SIGN-IN</button>}<span className="avatar">GS</span></div>
     </header>
     <main className="content">
       <div className="campaign-hero">
@@ -236,7 +282,22 @@ export default function Dashboard() {
         <div className="hero-caption" aria-hidden="true"><span>GOLDEN SPATULA <i /> PRISMATIC TOUR</span><span>CAMPAIGN COMMAND CENTER</span></div>
       </div>
       <div className="content-inner">
-        <section id="checkin-panel" role="tabpanel" aria-labelledby="checkin-tab" hidden={tab !== "checkin"}>
+        <section id="starplayer-panel" role="tabpanel" aria-labelledby="starplayer-tab" hidden={tab !== "starplayer"}>{tab === "starplayer" && <StarplayerDashboard />}</section>
+        <section id="checkin-status-panel" role="tabpanel" aria-labelledby="checkin-status-tab" hidden={tab !== "checkin-status"}>{tab === "checkin-status" && <CheckinStatus />}</section>
+        <section id="admin-panel" role="tabpanel" aria-labelledby="admin-tab" hidden={tab !== "admin"}>
+          {tab === "admin" && (adminSession === "loading" ? <div className="loading">Checking admin session…</div> : adminSession === "anonymous" ?
+            <section className="admin-signin"><div><span className="eyebrow">PRIVATE COMMAND CENTER</span><h2>Admin Panel</h2><p>Sign in to manage the check-in event and view staff, server, channel, and community reports.</p></div>
+              <form onSubmit={(event) => void signIn(event)}><label>Username<input autoComplete="username" value={adminUsername} onChange={(event) => setAdminUsername(event.target.value)} required /></label>
+                <label>Password<input type="password" autoComplete="current-password" value={adminPassword} onChange={(event) => setAdminPassword(event.target.value)} required /></label>
+                {adminError && <p className="error" role="alert">{adminError}</p>}
+                <button type="submit" className="primary" disabled={adminWorking}>{adminWorking ? "Signing in…" : "Sign in"}</button></form></section>
+            : <><div className="section-head admin-heading"><div><span className="eyebrow">PRIVATE COMMAND CENTER</span><h2>Admin Panel</h2><p>Manage your event and review the community dashboards.</p></div></div>
+              {adminError && <div className="error banner" role="alert">{adminError}</div>}
+              <div className="admin-sections" role="tablist" aria-label="Admin sections">{adminSections.map((section) => <button type="button" key={section.id} role="tab" aria-selected={adminTab === section.id}
+                onClick={() => { setAdminTab(section.id); window.history.replaceState(null, "", section.id === "checkin" ? "#daily-check-in" : section.id === "staff" ? "#staff-corner" : section.id === "stats" ? "#server-stats" : section.id === "channels" ? "#channel-checklist" : "#community-summary"); }}>{section.label}</button>)}</div>
+            </>)}
+        </section>
+        {adminActive && adminTab === "checkin" && <section id="checkin-panel" aria-label="Daily check-in controls">
         <nav className="section-nav" aria-label="Daily check-in sections"><a href="#overview">Overview</a><a href="#messages">Embed messages</a><a href="#schedule">Codes & time</a>{status && <a href={`https://docs.google.com/spreadsheets/d/${status.config.sheetId}/edit`} target="_blank" rel="noreferrer">Check-in Sheet</a>}</nav>
         <section className="intro" id="overview">
           <div className="intro-copy"><span className="eyebrow">PRISMATIC TOUR / EVENT CONTROL</span><div className="intro-row"><div><h1>Prismatic <em>Check-In</em><span> ✦</span></h1><p>Shape the message. Set the code. Let the streak begin.</p></div><span className={`status-pill ${phase === "LIVE" ? "live" : ""}`}><span /> {phase}</span></div></div>
@@ -287,12 +348,11 @@ export default function Dashboard() {
             <div className="save-bar"><span>Changes to the current announcement sync when the bot is connected.</span><button className="primary" disabled={working}>{working ? "Saving…" : "Save changes"}</button></div>
           </form>
         </>}
-        </section>
-        <section id="starplayer-panel" role="tabpanel" aria-labelledby="starplayer-tab" hidden={tab !== "starplayer"}>{tab === "starplayer" && <StarplayerDashboard />}</section>
-        <section id="staff-panel" role="tabpanel" aria-labelledby="staff-tab" hidden={tab !== "staff"}>{tab === "staff" && <StaffCornerDashboard />}</section>
-        <section id="stats-panel" role="tabpanel" aria-labelledby="stats-tab" hidden={tab !== "stats"}>{tab === "stats" && <ServerStatsDashboard />}</section>
-        <section id="channels-panel" role="tabpanel" aria-labelledby="channels-tab" hidden={tab !== "channels"}>{tab === "channels" && <ChannelChecklistDashboard />}</section>
-        <section id="community-panel" role="tabpanel" aria-labelledby="community-tab" hidden={tab !== "community"}>{tab === "community" && <CommunitySummaryDashboard />}</section>
+        </section>}
+        {adminActive && adminTab === "staff" && <section id="staff-panel" aria-label="Staff Corner"><StaffCornerDashboard /></section>}
+        {adminActive && adminTab === "stats" && <section id="stats-panel" aria-label="Server Stats"><ServerStatsDashboard /></section>}
+        {adminActive && adminTab === "channels" && <section id="channels-panel" aria-label="Channel Check-list"><ChannelChecklistDashboard /></section>}
+        {adminActive && adminTab === "community" && <section id="community-panel" aria-label="Community Summary"><CommunitySummaryDashboard /></section>}
       </div>
     </main>
   </div>;

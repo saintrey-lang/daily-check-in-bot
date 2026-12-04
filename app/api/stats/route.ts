@@ -3,6 +3,7 @@ import { requireSameOrigin } from "@/lib/request";
 import { channelDrilldownRows, roleMemberPerformance, shiftDate, statsSummaryRange, validStatsDate, validateStatsConfig, type StatsConfig } from "@/lib/stats/core";
 import { invalidateStatsDashboardSnapshot, statsDashboardSnapshot } from "@/lib/stats/dashboard-snapshot";
 import { StatsSheetsStore } from "@/lib/stats/sheets";
+import { requireAdmin } from "@/lib/admin/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -11,6 +12,8 @@ function store() {
 }
 
 export async function GET(request: Request) {
+  const denied = requireAdmin(request);
+  if (denied) return denied;
   try {
     const { rows, history, progress, plan, roles, config, lastReport } = await statsDashboardSnapshot();
     const today = localDateAt(new Date(), process.env.CHECKIN_TIMEZONE?.trim() || "Asia/Manila");
@@ -49,6 +52,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const unauthorized = requireAdmin(request);
+  if (unauthorized) return unauthorized;
   const denied = requireSameOrigin(request);
   if (denied) return denied;
   try {

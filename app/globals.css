@@ -765,6 +765,54 @@ body { background: #100b19; }
 @media (max-width: 1050px) { .sp-profile-grid, .sp-forum-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) { .sp-profile-grid, .sp-podium, .sp-forum-grid { grid-template-columns: 1fr; } .sp-comp-toolbar { align-items: flex-start; flex-direction: column; } }
 @media (max-width: 480px) { .sp-corner-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .sp-corner-tabs button { padding: 11px 8px; font-size: 9px; } .sp-profile-toolbar { padding: 22px; } }
+
+/* Public check-in view and authenticated command center. */
+.admin-utility { border: 1px solid #a781b7; border-radius: 8px; padding: 9px 12px; background: #3b2350; color: #f5e1fb; font-size: 10px; font-weight: 800; letter-spacing: .07em; white-space: nowrap; }
+.admin-utility:hover { border-color: #e1a5dc; background: #5b2d72; }
+.admin-heading { margin: 18px 0 20px; }
+.admin-sections { display: flex; flex-wrap: wrap; gap: 9px; margin: 0 0 25px; padding: 12px; border: 1px solid #805489; border-radius: 14px; background: #23152fc9; }
+.admin-sections button { border: 1px solid #794e84; border-radius: 9px; padding: 12px 15px; background: #2b1c3a; color: #eedbf2; font-size: 11px; font-weight: 800; letter-spacing: .05em; }
+.admin-sections button[aria-selected="true"] { border-color: #e4b4e6; background: linear-gradient(100deg, #8a388a, #523b86); color: #fff; box-shadow: 0 0 16px #be6cc563; }
+.admin-signin { display: grid; grid-template-columns: 1fr minmax(270px, 380px); gap: 35px; align-items: center; max-width: 990px; margin: 35px auto; padding: clamp(25px, 4vw, 50px); border: 1px solid #ad709f; border-radius: 20px; background: radial-gradient(circle at 0% 0%, #a33b7d5c, transparent 45%), #22172f; box-shadow: 0 24px 60px #0804119c; }
+.admin-signin h2 { margin: 9px 0 12px; font: 700 clamp(28px, 4vw, 48px) "Space Grotesk", sans-serif; }
+.admin-signin p { color: #dbc5e0; line-height: 1.6; }
+.admin-signin form { display: grid; gap: 14px; padding: 22px; border: 1px solid #865b95; border-radius: 14px; background: #130e20c7; }
+.admin-signin label { display: grid; gap: 7px; color: #e7d3e8; font-size: 12px; font-weight: 700; }
+.admin-signin input { width: 100%; padding: 12px 13px; border: 1px solid #a07aa6; border-radius: 8px; outline: none; background: #21172e; color: white; }
+.admin-signin input:focus { border-color: #bff6ff; box-shadow: 0 0 0 3px #a1edfc24; }
+.admin-signin .primary { margin-top: 7px; }
+.public-checkin { padding-top: 10px; }
+.checkin-status-hero { display: grid; grid-template-columns: 1.2fr .8fr; min-height: 310px; margin-top: 22px; overflow: hidden; border: 1px solid #bd7a9b; border-radius: 20px; background: radial-gradient(circle at 20% 10%, #a24e896e, transparent 50%), #231631; box-shadow: 0 16px 45px #090412af; }
+.checkin-status-copy { padding: clamp(25px, 4vw, 45px); }
+.checkin-status-copy > .status-pill { display: table; margin: 18px 0 10px; }
+.checkin-status-copy h3 { margin: 10px 0; font: 700 clamp(38px, 5vw, 65px) "Space Grotesk", sans-serif; line-height: 1.05; }
+.checkin-status-copy h3 em { color: #c6f5ff; font-style: normal; text-shadow: 0 0 25px #8cd5e6ab; }
+.checkin-status-copy h3 small { color: #cfb7d8; font-size: .45em; }
+.checkin-status-copy p { color: #e2cfe4; font-size: 13px; line-height: 1.6; }
+.checkin-status-art { position: relative; min-height: 310px; }
+.checkin-status-art img { object-fit: cover; object-position: center; }
+.checkin-progress { height: 12px; margin-top: 30px; overflow: hidden; border: 1px solid #be8aa9; border-radius: 99px; background: #180f27; }
+.checkin-progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #e878b2, #f4c090, #92e7e9); box-shadow: 0 0 18px #a8ffffa8; }
+.checkin-day-markers { display: flex; justify-content: space-between; margin-top: 9px; color: #d8bedb; font-size: 9px; font-weight: 800; letter-spacing: .08em; }
+.checkin-status-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px; margin: 20px 0 42px; }
+.checkin-status-stats .stat { min-height: 155px; }
+.checkin-milestone-head { margin-bottom: 20px; }
+.checkin-milestones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px; }
+.checkin-milestone-card { min-width: 0; padding: 22px; border: 1px solid #976996; border-radius: 16px; background: radial-gradient(circle at 100% 0%, #9b568a53, transparent 45%), linear-gradient(145deg, #33203d, #181227); box-shadow: 0 14px 35px #0a061587; }
+.checkin-milestone-title { display: flex; justify-content: space-between; align-items: end; gap: 8px; padding-bottom: 16px; border-bottom: 1px solid #74537c; }
+.checkin-milestone-title h3 { margin: 9px 0 0; font: 700 28px "Space Grotesk", sans-serif; }
+.checkin-milestone-title b { color: #bcf4f9; font: 700 30px "Space Grotesk", sans-serif; }
+.checkin-milestone-title small { color: #d1b5d7; font: 600 11px "DM Sans", sans-serif; }
+.checkin-milestone-card ul { max-height: 450px; margin: 14px 0 0; padding: 0; list-style: none; overflow-y: auto; }
+.checkin-milestone-card li { display: flex; align-items: center; gap: 9px; padding: 9px 0; border-bottom: 1px solid #7050777d; font-size: 12px; }
+.checkin-player-initial { display: grid; place-items: center; flex: 0 0 28px; height: 28px; border-radius: 50%; background: #a84f9b; color: white; font-weight: 800; }
+.checkin-player-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.checkin-milestone-card time { color: #c9afcd; font-size: 10px; white-space: nowrap; }
+.checkin-milestone-empty { color: #c8aecf; font-size: 12px; }
+@media (max-width: 1420px) { .topbar-right { display: flex; position: absolute; right: 20px; top: 15px; } .dashboard-tabs { grid-column: 1 / -1; justify-self: center; margin-top: 50px; } }
+@media (max-width: 900px) { .dashboard-tabs { margin-top: 46px; } .checkin-status-stats, .checkin-milestones { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .checkin-status-hero, .checkin-status-stats, .checkin-milestones, .admin-signin { grid-template-columns: 1fr; } .checkin-status-art { min-height: 220px; order: -1; } .admin-signin { gap: 10px; } }
+@media (max-width: 480px) { .topbar-right { right: 12px; } .topbar-right .avatar { display: none; } .dashboard-tabs button { font-size: 9px; } }
 @media (max-width: 900px) {
   .topbar { display: flex; flex-wrap: wrap; gap: 12px; padding: 12px 20px; }
   .dashboard-tabs { order: 2; width: 100%; max-width: 100%; }

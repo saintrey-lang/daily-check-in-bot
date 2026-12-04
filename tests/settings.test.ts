@@ -1,9 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultConfig, startEvent, type CheckinConfig } from "../lib/checkin/core";
 import { POST } from "../app/api/settings/route";
 import { checkinStore } from "../lib/store";
+import { createAdminToken } from "../lib/admin/auth";
 
 vi.mock("../lib/store", () => ({ checkinStore: vi.fn() }));
+beforeEach(() => vi.stubEnv("ADMIN_SESSION_SECRET", "test-session-secret-for-settings-2026-12"));
+afterEach(() => vi.unstubAllEnvs());
 
 describe("dashboard code and time settings", () => {
   it("saves each daily code and schedules an active reset-time edit for tomorrow", async () => {
@@ -26,7 +29,7 @@ describe("dashboard code and time settings", () => {
         form.set(`${target}Remove`, "false");
       }
       const response = await POST(new Request("https://dashboard.example.com/api/settings", {
-        method: "POST", headers: { origin: "https://dashboard.example.com" }, body: form,
+        method: "POST", headers: { origin: "https://dashboard.example.com", cookie: `gs_admin=${createAdminToken()}` }, body: form,
       }));
       expect(response.status).toBe(200);
       const saved = saveConfig.mock.calls[0][0];

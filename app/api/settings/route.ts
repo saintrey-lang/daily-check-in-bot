@@ -3,6 +3,7 @@ import { requireSameOrigin } from "@/lib/request";
 import { validateConfig, windowAt, withResetTime, type EmbedTemplate } from "@/lib/checkin/core";
 import { validateUpload } from "@/lib/checkin/sheets";
 import { checkinStore } from "@/lib/store";
+import { requireAdmin } from "@/lib/admin/auth";
 
 type Field = "prompt" | "success";
 function string(form: FormData, key: string): string {
@@ -12,6 +13,8 @@ function string(form: FormData, key: string): string {
 }
 
 export async function POST(request: Request) {
+  const unauthorized = requireAdmin(request);
+  if (unauthorized) return unauthorized;
   const denied = requireSameOrigin(request);
   if (denied) return denied;
   try {

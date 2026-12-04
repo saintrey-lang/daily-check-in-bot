@@ -106,11 +106,14 @@ export default function StarplayerDashboard() {
     </>}
     {section === "profile" && (() => {
       const progress = new Map(summary.players.map((player) => [player.userId, player]));
-      const matching = [...summary.roleMembers].sort((a, b) => a.displayName.localeCompare(b.displayName))
+      const matching = [...summary.roleMembers].sort((a, b) =>
+        (progress.get(b.userId)?.submissions ?? 0) - (progress.get(a.userId)?.submissions ?? 0) ||
+        (progress.get(b.userId)?.categories.length ?? 0) - (progress.get(a.userId)?.categories.length ?? 0) ||
+        a.displayName.localeCompare(b.displayName))
         .filter((member) => `${member.displayName} ${member.username} ${member.userId}`.toLowerCase().includes(profileQuery.toLowerCase().trim()));
       return <div className="sp-profile-page"><div className="sp-profile-toolbar">
         <div><span className="eyebrow">THE STARPLAYER ROSTER</span><h3>Meet the SPs</h3>
-          <p>{summary.roleMembers.length} players with the SP role · Discord names and avatars</p></div>
+          <p>{summary.roleMembers.length} players with the SP role · Ranked by submitted tasks</p></div>
         <label className="sp-search">Find a player
           <input value={profileQuery} onChange={(event) => setProfileQuery(event.target.value)} placeholder="Name, username, or Discord ID" /></label>
       </div>

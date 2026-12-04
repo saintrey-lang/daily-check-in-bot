@@ -1,18 +1,20 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultConfig, endEvent, resetEvent, startEvent, windowAt, type CheckinConfig } from "../lib/checkin/core";
 import { POST as endRun } from "../app/api/end/route";
 import { POST as startRun } from "../app/api/start/route";
 import { CheckinSheetsStore } from "../lib/checkin/sheets";
 import { POST as saveCode } from "../app/api/code/route";
 import { checkinStore } from "../lib/store";
+import { createAdminToken } from "../lib/admin/auth";
 
 vi.mock("../lib/store", () => ({ checkinStore: vi.fn() }));
-afterEach(() => { vi.useRealTimers(); vi.clearAllMocks(); });
+beforeEach(() => vi.stubEnv("ADMIN_SESSION_SECRET", "test-session-secret-for-run-controls-2026"));
+afterEach(() => { vi.useRealTimers(); vi.clearAllMocks(); vi.unstubAllEnvs(); });
 
 const sheet = "abcdefghijklmnopqrstuvwxyz";
 function request(path: string, body: object): Request {
   return new Request(`https://dashboard.example.com/api/${path}`, {
-    method: "POST", headers: { origin: "https://dashboard.example.com", "Content-Type": "application/json" },
+    method: "POST", headers: { origin: "https://dashboard.example.com", "Content-Type": "application/json", cookie: `gs_admin=${createAdminToken()}` },
     body: JSON.stringify(body),
   });
 }

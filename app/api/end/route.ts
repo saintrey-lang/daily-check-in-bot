@@ -1,8 +1,11 @@
 import { requireSameOrigin } from "@/lib/request";
 import { endEvent, windowAt } from "@/lib/checkin/core";
 import { checkinStore } from "@/lib/store";
+import { requireAdmin } from "@/lib/admin/auth";
 
 export async function POST(request: Request) {
+  const unauthorized = requireAdmin(request);
+  if (unauthorized) return unauthorized;
   const denied = requireSameOrigin(request);
   if (denied) return denied;
   try {

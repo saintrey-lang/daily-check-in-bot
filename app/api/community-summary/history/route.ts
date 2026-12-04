@@ -1,10 +1,16 @@
 import { defaultConfig, localDateAt } from "@/lib/checkin/core";
 import { parseHistoricalMembers } from "@/lib/community/core";
 import { StatsSheetsStore } from "@/lib/stats/sheets";
+import { requireAdmin } from "@/lib/admin/auth";
+import { requireSameOrigin } from "@/lib/request";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
+  const unauthorized = requireAdmin(request);
+  if (unauthorized) return unauthorized;
+  const denied = requireSameOrigin(request);
+  if (denied) return denied;
   try {
     const body = await request.json() as { rows?: unknown };
     const today = localDateAt(new Date(), process.env.CHECKIN_TIMEZONE?.trim() || "Asia/Manila");

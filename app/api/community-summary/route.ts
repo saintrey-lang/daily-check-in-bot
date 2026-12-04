@@ -2,10 +2,13 @@ import { defaultConfig, localDateAt } from "@/lib/checkin/core";
 import { communityReport } from "@/lib/community/core";
 import { statsDashboardSnapshot } from "@/lib/stats/dashboard-snapshot";
 import { StatsSheetsStore } from "@/lib/stats/sheets";
+import { requireAdmin } from "@/lib/admin/auth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
+  const denied = requireAdmin(request);
+  if (denied) return denied;
   try {
     const offset = Number(new URL(request.url).searchParams.get("offset") ?? "0");
     if (!Number.isInteger(offset) || offset < 0 || offset > 156) {

@@ -1,6 +1,9 @@
 import { checkinStore } from "@/lib/store";
+import { requireAdmin } from "@/lib/admin/auth";
 
-export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const denied = requireAdmin(request);
+  if (denied) return denied;
   const { id } = await params;
   if (!/^[a-f0-9-]{36}$/.test(id)) return new Response("Invalid attachment", { status: 400 });
   try {
