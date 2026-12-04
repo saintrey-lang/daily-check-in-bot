@@ -76,7 +76,7 @@ export default function ServerStatsDashboard() {
     <div className="section-head starplayer-heading"><div>
       <span className="eyebrow">DISCORD SERVER</span><h2>Community statistics</h2>
       <p>Messages include bot activity. Historical messages are being imported where the bot can read channel history; voice time begins when tracking started.</p>
-    </div>{data && <a className="sheet-link" href={data.sheetUrl} target="_blank" rel="noreferrer">Open tracking Sheet ↗</a>}</div>
+    </div>{data && <a className="sheet-link" href={data.sheetUrl} target="_blank" rel="noreferrer">Open tracking Sheet</a>}</div>
     {error && <div className="error banner" role="alert">{error}</div>}
     {notice && <div className="notice" role="status">{notice}</div>}
     {!data || !summary || !config ? <div className="loading">Loading server statistics…</div> : <>
@@ -148,7 +148,7 @@ export default function ServerStatsDashboard() {
           <label className="field-label">Time · {config.timeZone}
             <input type="time" required value={config.time} onChange={(event) => setConfig({ ...config, time: event.target.value })} />
           </label>
-          <button type="submit" className="primary" disabled={saving}>{saving ? "Saving…" : "Save report schedule ↗"}</button>
+          <button type="submit" className="primary" disabled={saving}>{saving ? "Saving…" : "Save report schedule"}</button>
         </div>
         <p>Leave the channel ID blank to pause Discord posts. The bot needs View Channel, Send Messages, Embed Links, and Read Message History there.</p>
       </form>

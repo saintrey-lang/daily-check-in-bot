@@ -35,7 +35,7 @@ function EmbedEditor({ label, prefix, value, onChange, status, code, resetTime }
   const file = useRef<HTMLInputElement>(null);
   const set = (field: keyof Editor, next: string | boolean) => onChange({ ...value, [field]: next });
   return <article className="editor-card">
-    <div className="editor-head"><div><span className="eyebrow">{prefix === "prompt" ? "POSTED BY THE BOT" : "SENT TO EACH PLAYER"}</span><h3>{label}</h3></div><span className="editor-icon">{prefix === "prompt" ? "↗" : "✓"}</span></div>
+    <div className="editor-head"><div><span className="eyebrow">{prefix === "prompt" ? "POSTED BY THE BOT" : "SENT TO EACH PLAYER"}</span><h3>{label}</h3></div><span className="editor-icon">{prefix === "prompt" ? "✦" : "✓"}</span></div>
     <div className="editor-fields">
       <label className="field-label">Embed title
         <input name={`${prefix}Title`} value={value.title} maxLength={256} onChange={(event) => set("title", event.target.value)} required />
@@ -53,7 +53,7 @@ function EmbedEditor({ label, prefix, value, onChange, status, code, resetTime }
       </div>
       <input type="hidden" name={`${prefix}Remove`} value={value.remove ? "true" : "false"} />
       {value.assetId && !value.remove && <div className="asset-line">
-        <a href={`/api/asset/${value.assetId}`} target="_blank" rel="noreferrer">View attached file ↗</a>
+        <a href={`/api/asset/${value.assetId}`} target="_blank" rel="noreferrer">View attached file</a>
         <button type="button" className="text-button" onClick={() => { if (file.current) file.current.value = ""; set("remove", true); }}>Remove</button>
       </div>}
       <p className="hint">Use <code>{"{day}"}</code>, <code>{"{code}"}</code>, <code>{"{daysLeft}"}</code>, <code>{"{streak}"}</code>, <code>{"{resetTime}"}</code>, and <code>{"{timezone}"}</code> to insert live values.</p>
@@ -237,7 +237,7 @@ export default function Dashboard() {
       </div>
       <div className="content-inner">
         <section id="checkin-panel" role="tabpanel" aria-labelledby="checkin-tab" hidden={tab !== "checkin"}>
-        <nav className="section-nav" aria-label="Daily check-in sections"><a href="#overview">Overview</a><a href="#messages">Embed messages</a><a href="#schedule">Codes & time</a>{status && <a href={`https://docs.google.com/spreadsheets/d/${status.config.sheetId}/edit`} target="_blank" rel="noreferrer">Check-in Sheet ↗</a>}</nav>
+        <nav className="section-nav" aria-label="Daily check-in sections"><a href="#overview">Overview</a><a href="#messages">Embed messages</a><a href="#schedule">Codes & time</a>{status && <a href={`https://docs.google.com/spreadsheets/d/${status.config.sheetId}/edit`} target="_blank" rel="noreferrer">Check-in Sheet</a>}</nav>
         <section className="intro" id="overview">
           <div className="intro-copy"><span className="eyebrow">PRISMATIC TOUR / EVENT CONTROL</span><div className="intro-row"><div><h1>Prismatic <em>Check-In</em><span> ✦</span></h1><p>Shape the message. Set the code. Let the streak begin.</p></div><span className={`status-pill ${phase === "LIVE" ? "live" : ""}`}><span /> {phase}</span></div></div>
           <div className="intro-art"><Image src="/prismatic-checkin-poster.webp" alt="Prismatic Check-In event artwork and fifteen day rewards" fill sizes="(max-width: 760px) 100vw, 42vw" /></div>
@@ -260,18 +260,18 @@ export default function Dashboard() {
             <div className="stat"><span className="eyebrow">CHECK-INS TODAY</span><b>{status.today}</b><p>{status.total} recorded for this run</p></div>
           </section>
           <section className="launch"><div><span className="eyebrow">EVENT SCHEDULE</span><h2>{ended ? "This run has ended" : scheduled ? "Day 1 is scheduled" : active ? "Your check-in is running" : phase === "COMPLETE" ? "This run is complete" : "Ready when you are"}</h2><p>{ended ? "No new check-ins are accepted for this run. Earlier check-ins remain in the Sheet." : scheduled ? `Day 1 begins ${status.config.startDate} at ${formatResetTime(status.config.resetTime)} (${status.config.timeZone}).` : active ? status.prompt ? "The daily code is live in Discord." : "The event is open; waiting for the bot to post today's code." : `Press Start to post Day 1 with ${status.config.codes[0]}. Each following day begins at ${formatResetTime(status.config.resetTime)} in ${status.config.timeZone}.`}</p>
-            <div className="details"><span><a href="#schedule">Edit codes & time ↗</a></span><span>Discord channel <strong>#{status.config.channelId}</strong></span><span>Sheet <a href={`https://docs.google.com/spreadsheets/d/${status.config.sheetId}/edit`} target="_blank" rel="noreferrer">Open tracking Sheet ↗</a></span></div></div>
+            <div className="details"><span><a href="#schedule">Edit codes & time</a></span><span>Discord channel <strong>#{status.config.channelId}</strong></span><span>Sheet <a href={`https://docs.google.com/spreadsheets/d/${status.config.sheetId}/edit`} target="_blank" rel="noreferrer">Open tracking Sheet</a></span></div></div>
             {(active || scheduled) && <button type="button" className="primary end-button" disabled={working} onClick={() => void endRun()}>{working ? "Working…" : "End current run"}</button>}
-            {!active && !scheduled && <div><button type="button" className="primary start-button" disabled={working || unsavedCodes} onClick={start}>{working ? "Working…" : status.config.startedAt ? "Start a new run ↗" : "Start Day 1 ↗"}</button>{unsavedCodes && <p role="status">Save code changes below before starting.</p>}</div>}
+            {!active && !scheduled && <div><button type="button" className="primary start-button" disabled={working || unsavedCodes} onClick={start}>{working ? "Working…" : status.config.startedAt ? "Start a new run" : "Start Day 1"}</button>{unsavedCodes && <p role="status">Save code changes below before starting.</p>}</div>}
           </section>
           <section className="day-one-controls" aria-label="Reset or schedule Day 1">
             <div><span className="eyebrow">DAY 1 CONTROL</span><h3>Reset or schedule Day 1</h3><p>Starting a new run keeps earlier check-ins in the Sheet. The bot will close the current announcement and post the new Day 1 code when the run starts.</p></div>
             <div className="day-one-actions">
-              <button type="button" className="primary start-button" disabled={working || unsavedCodes} onClick={() => void resetDayOne()}>{working ? "Working…" : "Reset to Day 1 now ↗"}</button>
+              <button type="button" className="primary start-button" disabled={working || unsavedCodes} onClick={() => void resetDayOne()}>{working ? "Working…" : "Reset to Day 1 now"}</button>
               <label className="field-label">Schedule Day 1 date · {status.config.timeZone}
                 <input type="date" value={scheduledDate} min={localDateAt(new Date(), status.config.timeZone)} onChange={(event) => setScheduledDate(event.target.value)} />
               </label>
-              <button type="button" className="primary" disabled={working || unsavedCodes || !scheduledDate} onClick={() => void resetDayOne(scheduledDate)}>Schedule at {formatResetTime(status.config.resetTime)} ↗</button>
+              <button type="button" className="primary" disabled={working || unsavedCodes || !scheduledDate} onClick={() => void resetDayOne(scheduledDate)}>Schedule at {formatResetTime(status.config.resetTime)}</button>
               {unsavedCodes && <p role="status">Save code changes below before resetting or scheduling.</p>}
             </div>
           </section>
@@ -284,7 +284,7 @@ export default function Dashboard() {
               <span className="eyebrow">CODE FOR EACH DAY</span>
               <div className="codes-grid">{codes.map((code, index) => <label className={`field-label code-field ${status.window?.day === index + 1 ? "current-code" : ""}`} key={index}>Day {index + 1}{status.window?.day === index + 1 ? " · Today" : ""}<input name="codes" value={code} maxLength={32} pattern="[A-Za-z0-9_-]{2,32}" onChange={(event) => setCodes((previous) => previous.map((value, position) => position === index ? event.target.value.toUpperCase() : value))} required /></label>)}</div>
             </div></section>
-            <div className="save-bar"><span>Changes to the current announcement sync when the bot is connected.</span><button className="primary" disabled={working}>{working ? "Saving…" : "Save changes ↗"}</button></div>
+            <div className="save-bar"><span>Changes to the current announcement sync when the bot is connected.</span><button className="primary" disabled={working}>{working ? "Saving…" : "Save changes"}</button></div>
           </form>
         </>}
         </section>

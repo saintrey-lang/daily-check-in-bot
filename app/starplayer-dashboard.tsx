@@ -49,7 +49,7 @@ export default function StarplayerDashboard() {
       <span className="eyebrow">STARPLAYER TASKS</span>
       <h2>Submission tracker</h2>
       <p>Player progress shows how many tasks each player submitted in each category.</p>
-    </div><a className="sheet-link" href={summary?.sheetUrl ?? `https://docs.google.com/spreadsheets/d/${STARPLAYER_SHEET_ID}/edit`} target="_blank" rel="noreferrer">Open Starplayer Sheet ↗</a></div>
+    </div><a className="sheet-link" href={summary?.sheetUrl ?? `https://docs.google.com/spreadsheets/d/${STARPLAYER_SHEET_ID}/edit`} target="_blank" rel="noreferrer">Open Starplayer Sheet</a></div>
     {error && <div className="error banner" role="alert">{error}</div>}
     {!summary ? <div className="loading">Loading Starplayer submissions…</div> : <>
       <div className="starplayer-totals">
@@ -75,8 +75,8 @@ export default function StarplayerDashboard() {
       <div className="starplayer-panel"><div className="panel-head"><h3>Recent submissions</h3><span>Latest 50</span></div>
         {summary.recent.length ? <div className="table-scroll"><table><thead><tr><th>Task Date</th><th>Task Title</th><th>Submitted</th><th>Starplayer</th><th>Category</th><th>Submission</th></tr></thead><tbody>
           {summary.recent.map((entry) => <tr key={entry.id}><td>{entry.taskDate || "—"}</td><td>{entry.taskTitle || "—"}</td><td>{submittedAt(entry.submittedAt)}</td><td>{entry.displayName || entry.username}</td><td>{STARPLAYER_CATEGORIES.find((category) => category.id === entry.category)?.label}</td><td className="submission-links">
-            {safeLink(entry.link) && <a href={safeLink(entry.link)!} target="_blank" rel="noreferrer">Open link ↗</a>}
-            {entry.attachmentName && safeLink(entry.messageUrl) && <a href={safeLink(entry.messageUrl)!} target="_blank" rel="noreferrer">{entry.attachmentName} ↗</a>}
+            {safeLink(entry.link) && <a href={safeLink(entry.link)!} target="_blank" rel="noreferrer">Open link</a>}
+            {entry.attachmentName && safeLink(entry.messageUrl) && <a href={safeLink(entry.messageUrl)!} target="_blank" rel="noreferrer">{entry.attachmentName}</a>}
           </td></tr>)}
         </tbody></table></div> : <p className="empty-state">No submissions recorded yet.</p>}
       </div>

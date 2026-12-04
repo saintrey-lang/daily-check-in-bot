@@ -108,7 +108,7 @@ export default function ChannelChecklistDashboard() {
       <div className="channel-range-fields">
         <label className="field-label">From<input type="date" required value={rangeDraft?.from || ""} min={data?.earliestDate || undefined} max={data?.today} onChange={(event) => setRangeDraft((current) => ({ from: event.target.value, to: current?.to || "" }))} /></label>
         <label className="field-label">To<input type="date" required value={rangeDraft?.to || ""} min={data?.earliestDate || undefined} max={data?.today} onChange={(event) => setRangeDraft((current) => ({ from: current?.from || "", to: event.target.value }))} /></label>
-        <button type="submit" className="primary" disabled={!validRange || !rangeChanged}>Apply range ↗</button>
+        <button type="submit" className="primary" disabled={!validRange || !rangeChanged}>Apply range</button>
       </div>
       {rangeDraft && !validRange && <small className="channel-range-error" role="status">Choose a valid start and end date of up to 31 days.</small>}
     </form>

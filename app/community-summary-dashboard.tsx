@@ -23,7 +23,7 @@ function MetricCard({ title, metric, report, member = false }: {
     metric.current >= metric.target ? `${display(metric.current - metric.target)} above target` :
     `${display(metric.target - metric.current)} below target`;
   return <article className="community-card">
-    <div className="community-card-head"><span className="eyebrow">{title.toUpperCase()}</span><span className="community-card-symbol">{member ? "✦" : "↗"}</span></div>
+    <div className="community-card-head"><span className="eyebrow">{title.toUpperCase()}</span><span className="community-card-symbol">{member ? "✦" : <svg width="19" height="19" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 16 16 4M7 4h9v9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>}</span></div>
     <div className="community-number">{display(metric.current, member && report.memberSource === "reconstructed")}</div>
     <p className="community-number-caption">{member ? `${report.memberSource === "historical" ? "Historical report" : report.memberSource === "reconstructed" ? "Reconstructed from member logs" : "Server members"} · ${dateLabel(report.end)}` : `Messages · ${dateLabel(report.start)}–${dateLabel(report.end)}`}</p>
     <dl className="community-lines">
@@ -87,7 +87,7 @@ export default function CommunitySummaryDashboard() {
     <div className="section-head starplayer-heading"><div>
       <span className="eyebrow">WEEKLY COMMUNITY PERFORMANCE</span><h2>Community Summary</h2>
       <p>Two completed reporting windows, updated automatically from server activity and dated member snapshots.</p>
-    </div>{data && <a className="sheet-link" href={data.sheetUrl} target="_blank" rel="noreferrer">Open tracking Sheet ↗</a>}</div>
+    </div>{data && <a className="sheet-link" href={data.sheetUrl} target="_blank" rel="noreferrer">Open tracking Sheet</a>}</div>
     <div className="community-toolbar">
       <div className="stats-period" role="group" aria-label="Community report type">
         <button type="button" aria-pressed={mode === "midweek"} onClick={() => setMode("midweek")}>Midweek · Mon–Wed</button>
