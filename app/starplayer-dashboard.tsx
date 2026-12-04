@@ -24,6 +24,7 @@ type Summary = {
   forumSyncedAt: string | null;
   roleMembers: StarplayerRoleMember[];
   roleSyncedAt: string | null;
+  sheetUrl?: string;
 };
 
 function safeLink(value: string): string | null {
@@ -44,18 +45,18 @@ function safeAvatar(value: string): string | null {
   } catch { return null; }
 }
 
-export default function StarplayerDashboard() {
+export default function StarplayerDashboard({ adminSummary = false }: { adminSummary?: boolean }) {
   const [section, setSection] = useState<CornerSection>("submissions");
   const [profileQuery, setProfileQuery] = useState("");
   const [summary, setSummary] = useState<Summary | null>(null);
   const [error, setError] = useState("");
   const refresh = useCallback(async () => {
-    const response = await fetch("/api/starplayer/status", { cache: "no-store" });
+    const response = await fetch(adminSummary ? "/api/starplayer/admin-summary" : "/api/starplayer/status", { cache: "no-store" });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || "Could not load Starplayer submissions.");
     setSummary(result as Summary);
     setError("");
-  }, []);
+  }, [adminSummary]);
 
   useEffect(() => {
     void refresh().catch((caught) => setError(caught instanceof Error ? caught.message : "Could not load Starplayer submissions."));
@@ -66,14 +67,14 @@ export default function StarplayerDashboard() {
   return <section className="starplayer">
     <div className="section-head starplayer-heading"><div>
       <span className="eyebrow">GOLDEN SPATULA · STARPLAYER</span>
-      <h2>SP Corner</h2>
-      <p>Track submissions, explore Starplayer profiles, and see the SP Comp forum.</p>
-    </div></div>
-    <div className="sp-corner-tabs" role="group" aria-label="SP Corner sections">{sections.map((item) => <button key={item.id} type="button"
-      aria-pressed={section === item.id} onClick={() => setSection(item.id)}>{item.label}</button>)}</div>
+      <h2>{adminSummary ? "Starplayer Summary" : "SP Corner"}</h2>
+      <p>{adminSummary ? "Review submissions, completed tasks, and player progress." : "Track submissions, explore Starplayer profiles, and see the SP Comp forum."}</p>
+    </div>{adminSummary && summary?.sheetUrl && <a className="sheet-link" href={summary.sheetUrl} target="_blank" rel="noreferrer">Open Starplayer Sheet</a>}</div>
+    {!adminSummary && <div className="sp-corner-tabs" role="group" aria-label="SP Corner sections">{sections.map((item) => <button key={item.id} type="button"
+      aria-pressed={section === item.id} onClick={() => setSection(item.id)}>{item.label}</button>)}</div>}
     {error && <div className="error banner" role="alert">{error}</div>}
-    {!summary ? <div className="loading">Loading SP Corner…</div> : <div className="sp-section">
-    {section === "submissions" && <>
+    {!summary ? <div className="loading">Loading {adminSummary ? "Starplayer Summary" : "SP Corner"}…</div> : <div className="sp-section">
+    {(adminSummary || section === "submissions") && <>
       <div className="starplayer-totals">
         <div className="stat"><span className="eyebrow">TOTAL SUBMISSIONS</span><b>{summary.totalSubmissions}</b><p>Every recorded entry</p></div>
         <div className="stat"><span className="eyebrow">STARPLAYERS</span><b>{summary.uniquePlayers}</b><p>Unique submitters</p></div>
