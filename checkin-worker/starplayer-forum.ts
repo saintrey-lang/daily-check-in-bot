@@ -33,7 +33,7 @@ export async function forumPost(thread: ThreadChannel, forum: ForumChannel, guil
     image: !!attachment.contentType?.startsWith("image/") || /\.(png|jpe?g|gif|webp|avif)$/i.test(attachment.name),
   })) ?? [];
   for (const embed of starter?.embeds ?? []) {
-    const image = embed.image?.proxyURL || embed.thumbnail?.proxyURL;
+    const image = embed.image?.proxyURL;
     if (image && !attachments.some((attachment) => attachment.url === image)) {
       attachments.push({ name: "Post image", url: image, image: true });
     }

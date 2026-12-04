@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { submissionMenu, submissionModal } from "../checkin-worker/starplayer";
 import { STARPLAYER_CATEGORIES, starplayerSummary, todayInManila, validateSubmission, validateTaskDate, validateTaskTitle, type StarplayerForumPost, type StarplayerSubmission } from "../lib/starplayer/core";
 import { StarplayerSheetsStore, SUBMISSION_HEADERS, FORUM_HEADERS } from "../lib/starplayer/sheets";
-import { listForumThreads } from "../checkin-worker/starplayer-forum";
+import { forumPost, listForumThreads } from "../checkin-worker/starplayer-forum";
 import type { ForumChannel, ThreadChannel } from "discord.js";
 
 process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL = "test@example.iam.gserviceaccount.com";
@@ -154,5 +154,23 @@ describe("Starplayer submissions", () => {
     const forum = { threads: { fetchActive: vi.fn(async () => ({ threads: new Map([["1", thread("1", 300)]]) })), fetchArchived: archived } } as unknown as ForumChannel;
     expect((await listForumThreads(forum)).map((value) => value.id)).toEqual(["1", "2"]);
     expect(archived).toHaveBeenNthCalledWith(2, { type: "public", limit: 100, before: new Date(300) });
+  });
+
+  it("keeps forum artwork but omits unrelated link preview icons", async () => {
+    const thread = {
+      id: "10", name: "Guide", ownerId: "2", createdAt: new Date("2026-12-01T00:00:00Z"),
+      messageCount: 4, appliedTags: ["tag"],
+      fetchStarterMessage: vi.fn(async () => ({ author: { id: "2", username: "Saint" }, member: null,
+        content: "Post text", attachments: { map: () => [] }, embeds: [{
+          image: { proxyURL: "https://images-ext-1.discordapp.net/art.jpg" },
+          thumbnail: { proxyURL: "https://images-ext-1.discordapp.net/app-icon.jpg" },
+        }],
+      })),
+    } as unknown as ThreadChannel;
+    const forum = { availableTags: [{ id: "tag", name: "Strategy" }] } as ForumChannel;
+    const post = await forumPost(thread, forum, "1");
+    expect(post.attachments).toEqual([{ name: "Post image", url: "https://images-ext-1.discordapp.net/art.jpg", image: true }]);
+    expect(post.tags).toEqual(["Strategy"]);
+    expect(post.replyCount).toBe(3);
   });
 });

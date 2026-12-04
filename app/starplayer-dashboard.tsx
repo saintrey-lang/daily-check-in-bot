@@ -105,7 +105,7 @@ export default function StarplayerDashboard() {
           <input value={profileQuery} onChange={(event) => setProfileQuery(event.target.value)} placeholder="Search Starplayers…" /></label>
         <div className="sp-profile-list">{matching.map((player) => <button key={player.userId} type="button" aria-pressed={selected?.userId === player.userId}
           className={selected?.userId === player.userId ? "selected" : ""} onClick={() => setProfileId(player.userId)}>
-          <span>{player.displayName || player.username}</span><small>{player.categories.length} / 4 categories · {player.submissions} submissions</small></button>)}
+          <span>{player.displayName || player.username}</span><small>{player.categories.length} / 4 categories · {player.submissions} {player.submissions === 1 ? "submission" : "submissions"}</small></button>)}
           {!matching.length && <p className="empty-state">No matching Starplayer profiles.</p>}
         </div></div>
         {selected && <div className="starplayer-panel sp-profile-detail"><span className="eyebrow">STARPLAYER PROFILE</span>
@@ -121,7 +121,7 @@ export default function StarplayerDashboard() {
     {section === "top" && <><p className="sp-context">Ranked by categories completed, then total recorded submissions. These are submission leaders, not official competition results.</p>
       <div className="sp-podium">{summary.players.slice(0, 3).map((player, index) => <article key={player.userId} className="sp-podium-card">
         <span className="eyebrow">#{index + 1} STARPLAYER</span><strong>{player.displayName || player.username}</strong>
-        <span>{player.categories.length} / 4 categories</span><small>{player.submissions} submissions</small></article>)}</div>
+        <span>{player.categories.length} / 4 categories</span><small>{player.submissions} {player.submissions === 1 ? "submission" : "submissions"}</small></article>)}</div>
       <div className="starplayer-panel"><div className="panel-head"><h3>Full ranking</h3><span>{summary.players.length} Starplayers</span></div>
         {summary.players.length ? <div className="table-scroll"><table><thead><tr><th>Rank</th><th>Starplayer</th><th>Categories completed</th><th>Submissions</th><th>Latest submission</th></tr></thead><tbody>
           {summary.players.map((player, index) => <tr key={player.userId}><td>#{index + 1}</td><td><strong>{player.displayName || player.username}</strong><small>@{player.username}</small></td><td>{player.categories.length} / 4</td><td>{player.submissions}</td><td>{submittedAt(player.latestAt)}</td></tr>)}
