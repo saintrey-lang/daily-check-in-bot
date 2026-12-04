@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { STARPLAYER_CATEGORIES, STARPLAYER_SHEET_ID, type StarplayerCategory, type StarplayerCategoryCounts, type StarplayerForumPost, type StarplayerRoleMember, type StarplayerSubmission } from "@/lib/starplayer/core";
+import { STARPLAYER_CATEGORIES, type StarplayerCategory, type StarplayerCategoryCounts, type StarplayerForumPost, type StarplayerRoleMember, type StarplayerSubmission } from "@/lib/starplayer/core";
 import StarplayerComp from "./starplayer-comp";
 
 type CornerSection = "submissions" | "profile" | "top" | "comp";
@@ -24,7 +24,6 @@ type Summary = {
   forumSyncedAt: string | null;
   roleMembers: StarplayerRoleMember[];
   roleSyncedAt: string | null;
-  sheetUrl: string;
 };
 
 function safeLink(value: string): string | null {
@@ -69,7 +68,7 @@ export default function StarplayerDashboard() {
       <span className="eyebrow">GOLDEN SPATULA · STARPLAYER</span>
       <h2>SP Corner</h2>
       <p>Track submissions, explore Starplayer profiles, and see the SP Comp forum.</p>
-    </div>{section === "submissions" && <a className="sheet-link" href={summary?.sheetUrl ?? `https://docs.google.com/spreadsheets/d/${STARPLAYER_SHEET_ID}/edit`} target="_blank" rel="noreferrer">Open Starplayer Sheet</a>}</div>
+    </div></div>
     <div className="sp-corner-tabs" role="group" aria-label="SP Corner sections">{sections.map((item) => <button key={item.id} type="button"
       aria-pressed={section === item.id} onClick={() => setSection(item.id)}>{item.label}</button>)}</div>
     {error && <div className="error banner" role="alert">{error}</div>}

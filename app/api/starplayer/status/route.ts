@@ -1,5 +1,5 @@
 import { starplayerSummary } from "@/lib/starplayer/core";
-import { StarplayerSheetsStore, starplayerSheetId } from "@/lib/starplayer/sheets";
+import { StarplayerSheetsStore } from "@/lib/starplayer/sheets";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +14,6 @@ export async function GET() {
     return Response.json({
       ...starplayerSummary(submissions),
       forumPosts, forumSyncedAt, roleMembers, roleSyncedAt,
-      sheetUrl: `https://docs.google.com/spreadsheets/d/${starplayerSheetId()}/edit`,
     });
   } catch (error) {
     console.error("Could not load Starplayer submissions.", error);
