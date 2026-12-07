@@ -13,7 +13,10 @@ import { GET as getAdminStarplayer } from "../app/api/starplayer/admin-summary/r
 import { GET as getPublicStarplayer } from "../app/api/starplayer/status/route";
 
 vi.mock("../lib/starplayer/dashboard-snapshot", () => ({
-  starplayerDashboardSnapshot: vi.fn(async () => ({ totalSubmissions: 10, uniquePlayers: 2, completedTasks: 8 })),
+  starplayerDashboardSnapshot: vi.fn(async () => ({
+    totalSubmissions: 10, uniquePlayers: 2, completedTasks: 8,
+    recent: [{ id: "entry-1", link: "https://example.com/private-submission", messageUrl: "https://example.com/private-attachment" }],
+  })),
 }));
 
 const secret = "unit-test-session-secret-32-bytes-long-2026";
@@ -36,7 +39,9 @@ describe("private admin access", () => {
   it("rejects tampered and expired sessions", () => {
     const token = createAdminToken(Date.parse("2026-12-04T04:00:00Z"));
     expect(validAdminToken(token, Date.parse("2026-12-04T04:05:00Z"))).toBe(true);
-    expect(validAdminToken(`${token.slice(0, -1)}${token.endsWith("x") ? "y" : "x"}`, Date.parse("2026-12-04T04:05:00Z"))).toBe(false);
+    const signatureStart = token.lastIndexOf(".") + 1;
+    const tampered = `${token.slice(0, signatureStart)}${token[signatureStart] === "x" ? "y" : "x"}${token.slice(signatureStart + 1)}`;
+    expect(validAdminToken(tampered, Date.parse("2026-12-04T04:05:00Z"))).toBe(false);
     expect(validAdminToken(token, Date.parse("2026-12-05T04:00:00Z"))).toBe(false);
   });
 
@@ -56,6 +61,8 @@ describe("private admin access", () => {
     const publicData = await (await getPublicStarplayer()).json();
     expect(publicData.totalSubmissions).toBe(10);
     expect(publicData).not.toHaveProperty("sheetUrl");
+    expect(publicData).not.toHaveProperty("recent");
+    expect(JSON.stringify(publicData)).not.toContain("private-submission");
 
     const request = new Request("https://dashboard.example.com/api/starplayer/admin-summary", {
       headers: { cookie: `gs_admin=${createAdminToken()}` },
@@ -63,7 +70,9 @@ describe("private admin access", () => {
     const response = await getAdminStarplayer(request);
     expect(response.status).toBe(200);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
-    expect((await response.json()).sheetUrl).toMatch(/^https:\/\/docs\.google\.com\/spreadsheets\/d\//);
+    const privateData = await response.json();
+    expect(privateData.sheetUrl).toMatch(/^https:\/\/docs\.google\.com\/spreadsheets\/d\//);
+    expect(privateData.recent[0].link).toBe("https://example.com/private-submission");
   });
 
   it("sets an HttpOnly session cookie only after a valid same-origin sign-in", async () => {
