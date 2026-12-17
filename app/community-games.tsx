@@ -50,15 +50,17 @@ export default function CommunityGames() {
       <div className="games-intro-badge" aria-hidden="true"><span>❄</span><strong>PLAY<br />TOGETHER</strong><small>2 GAMES · CHRISTMAS ARCADE</small></div>
     </section>
 
-    <div className="games-section-heading"><div><span className="eyebrow">CHOOSE YOUR CHALLENGE</span><h2>Pick a game. Make your move.</h2></div><span>PLAY ON THIS SITE</span></div>
-    <div className="games-grid">
-      {games.map((game) => <article className="games-card" key={game.number}>
-        <div className="games-card-art"><Image src={game.image} alt={game.alt} fill sizes="(max-width: 760px) 100vw, 50vw" /><span className="games-card-number">{game.number} / 02</span></div>
-        <div className="games-card-body"><span className="eyebrow">{game.type}</span><h3>{game.title}</h3><p>{game.description}</p>
-          <a href={player ? `/games?game=${game.id}` : `/api/games/auth/start?game=${game.id}`} aria-label={`Play ${game.title} on this site`}>Play {game.title} <span aria-hidden="true">↗</span></a>
-        </div>
-      </article>)}
-    </div>
+    {player ? <>
+      <div className="games-section-heading"><div><span className="eyebrow">CHOOSE YOUR CHALLENGE</span><h2>Pick a game. Make your move.</h2></div><span>PLAY ON THIS SITE</span></div>
+      <div className="games-grid">
+        {games.map((game) => <article className="games-card" key={game.number}>
+          <div className="games-card-art"><Image src={game.image} alt={game.alt} fill sizes="(max-width: 760px) 100vw, 50vw" /><span className="games-card-number">{game.number} / 02</span></div>
+          <div className="games-card-body"><span className="eyebrow">{game.type}</span><h3>{game.title}</h3><p>{game.description}</p>
+            <a href={`/games?game=${game.id}`} aria-label={`Play ${game.title} on this site`}>Play {game.title} <span aria-hidden="true">↗</span></a>
+          </div>
+        </article>)}
+      </div>
+    </> : <div className="games-locked" role="status"><span aria-hidden="true">✦</span><div><strong>{checked ? "Connect Discord to unlock the games" : "Checking your Discord connection…"}</strong><p>{checked ? "Your Crossword and Picture Puzzle choices appear here after sign-in." : "Your games will appear as soon as your account is verified."}</p></div></div>}
 
     <section className="games-howto" aria-labelledby="games-howto-title">
       <div><span className="eyebrow">HOW TO PLAY</span><h2 id="games-howto-title">Your games live here.</h2><p>Sign in with Discord once. Your identity is verified automatically and your progress resumes when you return.</p></div>
