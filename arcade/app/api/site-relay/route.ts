@@ -67,25 +67,31 @@ export async function POST(request: Request) {
       const bytes = Buffer.from(await image.arrayBuffer());
       if (!bytes.length || bytes.length > 8_000_000) throw new Error("Soulmate banner too large");
       const filename = "prismatic-soulmate-champion.png";
-      const form = new FormData();
-      form.append("files[0]", new Blob([new Uint8Array(bytes)], { type: "image/png" }), filename);
       const priorId = existing?.messageUrl.match(new RegExp(`^https://discord\\.com/channels/${GUILD}/${SCORE_CHANNEL}/(\\d{17,20})$`))?.[1];
       if (existing && !priorId) throw new Error("Invalid saved Discord message URL");
-      form.append("payload_json", JSON.stringify({
-        content: `<@${player.id}> found their Soulmate Champion: **${champion}** ✦`,
-        embeds: [{ title: "Golden Spatula · Prismatic Tour", image: { url: `attachment://${filename}` }, color: 0xc0a9f5 }],
-        attachments: [{ id: 0, filename }],
-        allowed_mentions: existing ? { parse: [] } : { parse: [], users: [player.id] },
-        ...(!existing ? { nonce: createHash("sha256").update(`soulmate:${player.id}`).digest("hex").slice(0, 24), enforce_nonce: true } : {}),
-      }));
+      const formFor = (editing: boolean) => {
+        const form = new FormData();
+        form.append("files[0]", new Blob([new Uint8Array(bytes)], { type: "image/png" }), filename);
+        form.append("payload_json", JSON.stringify({
+          content: `<@${player.id}> found their Soulmate Champion: **${champion}** ✦`,
+          embeds: [{ title: "Golden Spatula · Prismatic Tour", image: { url: `attachment://${filename}` }, color: 0xc0a9f5 }],
+          attachments: [{ id: 0, filename }],
+          allowed_mentions: editing ? { parse: [] } : { parse: [], users: [player.id] },
+          ...(!editing ? { nonce: createHash("sha256").update(`soulmate:${player.id}`).digest("hex").slice(0, 24), enforce_nonce: true } : {}),
+        }));
+        return form;
+      };
       const token = process.env.DISCORD_BOT_TOKEN;
       if (!token) throw new Error("Bot token missing");
-      const posted = await fetch(`https://discord.com/api/v10/channels/${SCORE_CHANNEL}/messages${priorId ? `/${priorId}` : ""}`, { method: priorId ? "PATCH" : "POST", headers: { Authorization: `Bot ${token}` }, body: form, signal: AbortSignal.timeout(15000) });
-      if (!posted.ok) throw new Error(`Discord soulmate ${priorId ? "edit" : "post"} ${posted.status}`);
+      const endpoint = `https://discord.com/api/v10/channels/${SCORE_CHANNEL}/messages`;
+      let posted = await fetch(`${endpoint}${priorId ? `/${priorId}` : ""}`, { method: priorId ? "PATCH" : "POST", headers: { Authorization: `Bot ${token}` }, body: formFor(Boolean(priorId)), signal: AbortSignal.timeout(15000) });
+      // A previously posted message may have been removed. Replace only that missing post.
+      if (priorId && posted.status === 404) posted = await fetch(endpoint, { method: "POST", headers: { Authorization: `Bot ${token}` }, body: formFor(false), signal: AbortSignal.timeout(15000) });
+      if (!posted.ok) throw new Error(`Discord soulmate ${priorId ? "update" : "post"} ${posted.status}`);
       const result = await posted.json();
       const messageUrl = `https://discord.com/channels/${GUILD}/${SCORE_CHANNEL}/${result.id}`;
       await store.save(player.id, champion, messageUrl);
-      return Response.json({ messageUrl, alreadyPosted: Boolean(existing) });
+      return Response.json({ messageUrl, alreadyPosted: Boolean(existing && priorId === result.id) });
     }
     if (input.operation !== "score") return error("Unknown operation", 400);
     const { player, game, score, elapsed, moves, pictureId, completed, detail, nonce } = input;
