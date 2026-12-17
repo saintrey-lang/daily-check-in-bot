@@ -2,7 +2,7 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { channelAttachment, channelPictures } from "@/lib/puzzle-channel";
 import { parseDiscordPictureId, puzzlePictures } from "@/lib/games";
 import { scoreCard } from "@/lib/site-score-card";
-import { soulmatePostsStore } from "@/lib/soulmate-posts-sheet";
+import { soulmatePostsStore, SOULMATE_DESIGN_VERSION } from "@/lib/soulmate-posts-sheet";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
         typeof bannerToken !== "string" || bannerToken.length > 700 || !/^[A-Za-z0-9_.-]+$/.test(bannerToken)) return error("Invalid soulmate request", 400);
       const store = soulmatePostsStore();
       const existing = await store.get(player.id);
-      if (existing) return Response.json({ messageUrl: existing, alreadyPosted: true });
+      if (existing && existing.version >= SOULMATE_DESIGN_VERSION) return Response.json({ messageUrl: existing.messageUrl, alreadyPosted: true });
       const image = await fetch(`https://project-efp65.vercel.app/api/soulmate/banner?relay=${encodeURIComponent(bannerToken)}`, { signal: AbortSignal.timeout(30000), cache: "no-store" });
       if (!image.ok || image.headers.get("content-type")?.split(";")[0] !== "image/png") throw new Error(`Soulmate banner fetch ${image.status}`);
       const bytes = Buffer.from(await image.arrayBuffer());
@@ -69,22 +69,23 @@ export async function POST(request: Request) {
       const filename = "prismatic-soulmate-champion.png";
       const form = new FormData();
       form.append("files[0]", new Blob([new Uint8Array(bytes)], { type: "image/png" }), filename);
+      const priorId = existing?.messageUrl.match(new RegExp(`^https://discord\\.com/channels/${GUILD}/${SCORE_CHANNEL}/(\\d{17,20})$`))?.[1];
+      if (existing && !priorId) throw new Error("Invalid saved Discord message URL");
       form.append("payload_json", JSON.stringify({
         content: `<@${player.id}> found their Soulmate Champion: **${champion}** ✦`,
         embeds: [{ title: "Golden Spatula · Prismatic Tour", image: { url: `attachment://${filename}` }, color: 0xc0a9f5 }],
         attachments: [{ id: 0, filename }],
-        allowed_mentions: { parse: [], users: [player.id] },
-        nonce: createHash("sha256").update(`soulmate:${player.id}`).digest("hex").slice(0, 24),
-        enforce_nonce: true,
+        allowed_mentions: existing ? { parse: [] } : { parse: [], users: [player.id] },
+        ...(!existing ? { nonce: createHash("sha256").update(`soulmate:${player.id}`).digest("hex").slice(0, 24), enforce_nonce: true } : {}),
       }));
       const token = process.env.DISCORD_BOT_TOKEN;
       if (!token) throw new Error("Bot token missing");
-      const posted = await fetch(`https://discord.com/api/v10/channels/${SCORE_CHANNEL}/messages`, { method: "POST", headers: { Authorization: `Bot ${token}` }, body: form, signal: AbortSignal.timeout(15000) });
-      if (!posted.ok) throw new Error(`Discord soulmate post ${posted.status}`);
+      const posted = await fetch(`https://discord.com/api/v10/channels/${SCORE_CHANNEL}/messages${priorId ? `/${priorId}` : ""}`, { method: priorId ? "PATCH" : "POST", headers: { Authorization: `Bot ${token}` }, body: form, signal: AbortSignal.timeout(15000) });
+      if (!posted.ok) throw new Error(`Discord soulmate ${priorId ? "edit" : "post"} ${posted.status}`);
       const result = await posted.json();
       const messageUrl = `https://discord.com/channels/${GUILD}/${SCORE_CHANNEL}/${result.id}`;
       await store.save(player.id, champion, messageUrl);
-      return Response.json({ messageUrl, alreadyPosted: false });
+      return Response.json({ messageUrl, alreadyPosted: Boolean(existing) });
     }
     if (input.operation !== "score") return error("Unknown operation", 400);
     const { player, game, score, elapsed, moves, pictureId, completed, detail, nonce } = input;

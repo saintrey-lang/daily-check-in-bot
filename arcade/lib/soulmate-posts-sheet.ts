@@ -1,7 +1,10 @@
 import { GoogleAuth } from "google-auth-library";
 
 const TAB = "SoulmateChampionPosts";
-const HEADERS = ["Discord ID", "Champion", "Discord Message URL", "Posted At (UTC)"];
+const HEADERS = ["Discord ID", "Champion", "Discord Message URL", "Posted At (UTC)", "Design Version"];
+const LEGACY_HEADERS = HEADERS.slice(0, 4);
+export const SOULMATE_DESIGN_VERSION = 2;
+export type SoulmatePost = { messageUrl: string; version: number };
 type Values = { values?: unknown[][] };
 type Metadata = { sheets?: Array<{ properties?: { title?: string } }> };
 
@@ -40,26 +43,27 @@ class SoulmatePostsStore {
         if (!(updated.sheets ?? []).some((sheet) => sheet.properties?.title === TAB)) throw error;
       }
     }
-    const header = (await this.values(`${TAB}!A1:D1`))[0]?.map(String) ?? [];
-    if (header.length && JSON.stringify(header) !== JSON.stringify(HEADERS)) throw new Error("Soulmate post sheet has unexpected headers");
-    if (!header.length) await this.request(`/values/${encodeURIComponent(`${TAB}!A1:D1`)}?valueInputOption=RAW`, "PUT", { range: `${TAB}!A1:D1`, majorDimension: "ROWS", values: [HEADERS] });
+    const header = (await this.values(`${TAB}!A1:E1`))[0]?.map(String) ?? [];
+    if (header.length && JSON.stringify(header) !== JSON.stringify(HEADERS) && JSON.stringify(header) !== JSON.stringify(LEGACY_HEADERS)) throw new Error("Soulmate post sheet has unexpected headers");
+    if (!header.length) await this.request(`/values/${encodeURIComponent(`${TAB}!A1:E1`)}?valueInputOption=RAW`, "PUT", { range: `${TAB}!A1:E1`, majorDimension: "ROWS", values: [HEADERS] });
+    else if (header.length === 4) await this.request(`/values/${encodeURIComponent(`${TAB}!E1`)}?valueInputOption=RAW`, "PUT", { range: `${TAB}!E1`, majorDimension: "ROWS", values: [[HEADERS[4]]] });
     this.prepared = true;
   }
 
-  async get(discordId: string): Promise<string | null> {
+  async get(discordId: string): Promise<SoulmatePost | null> {
     await this.prepare();
-    const rows = await this.values(`${TAB}!A2:D`);
+    const rows = await this.values(`${TAB}!A2:E`);
     const row = rows.find((entry) => String(entry[0] || "") === discordId && typeof entry[2] === "string");
-    return row ? String(row[2]) : null;
+    return row ? { messageUrl: String(row[2]), version: Number(row[4]) || 1 } : null;
   }
 
-  async save(discordId: string, champion: string, messageUrl: string): Promise<void> {
+  async save(discordId: string, champion: string, messageUrl: string, version = SOULMATE_DESIGN_VERSION): Promise<void> {
     await this.prepare();
-    const rows = await this.values(`${TAB}!A2:D`);
+    const rows = await this.values(`${TAB}!A2:E`);
     const index = rows.findIndex((entry) => String(entry[0] || "") === discordId);
-    const row = [discordId, champion, messageUrl, new Date().toISOString()];
-    if (index >= 0) await this.request(`/values/${encodeURIComponent(`${TAB}!A${index + 2}:D${index + 2}`)}?valueInputOption=RAW`, "PUT", { range: `${TAB}!A${index + 2}:D${index + 2}`, majorDimension: "ROWS", values: [row] });
-    else await this.request(`/values/${encodeURIComponent(`${TAB}!A:D`)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, "POST", { range: `${TAB}!A:D`, majorDimension: "ROWS", values: [row] });
+    const row = [discordId, champion, messageUrl, index >= 0 ? rows[index][3] || new Date().toISOString() : new Date().toISOString(), version];
+    if (index >= 0) await this.request(`/values/${encodeURIComponent(`${TAB}!A${index + 2}:E${index + 2}`)}?valueInputOption=RAW`, "PUT", { range: `${TAB}!A${index + 2}:E${index + 2}`, majorDimension: "ROWS", values: [row] });
+    else await this.request(`/values/${encodeURIComponent(`${TAB}!A:E`)}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, "POST", { range: `${TAB}!A:E`, majorDimension: "ROWS", values: [row] });
   }
 }
 
