@@ -10,6 +10,6 @@ export async function arcadeRelay(input: Record<string, unknown>): Promise<Respo
   const signature = createHmac("sha256", key).update(`${stamp}.${body}`).digest("hex");
   return fetch(`${ARCADE_ORIGIN}/api/site-relay`, {
     method: "POST", headers: { "Content-Type": "application/json", "X-Game-Time": stamp, "X-Game-Signature": signature },
-    body, cache: "no-store", signal: AbortSignal.timeout(15000),
+    body, cache: "no-store", signal: AbortSignal.timeout(40000),
   });
 }

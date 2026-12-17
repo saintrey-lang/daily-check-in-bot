@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
-import { callbackUrl, cookieOptions, STATE_COOKIE } from "@/lib/games/identity";
+import { callbackUrl, cookieOptions, GAME_INTENT_COOKIE, STATE_COOKIE } from "@/lib/games/identity";
 
 export const runtime = "nodejs";
 
@@ -14,5 +14,7 @@ export function GET(request: Request) {
   target.search = new URLSearchParams({ client_id: clientId, redirect_uri: callbackUrl(), response_type: "code", scope: "identify", state }).toString();
   const response = NextResponse.redirect(target);
   response.cookies.set(STATE_COOKIE, state, cookieOptions(request, 10 * 60));
+  const selected = new URL(request.url).searchParams.get("game");
+  response.cookies.set(GAME_INTENT_COOKIE, selected === "puzzle" || selected === "crosswords" ? selected : "", cookieOptions(request, 10 * 60));
   return response;
 }

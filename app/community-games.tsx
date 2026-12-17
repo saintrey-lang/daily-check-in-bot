@@ -55,7 +55,7 @@ export default function CommunityGames() {
       {games.map((game) => <article className="games-card" key={game.number}>
         <div className="games-card-art"><Image src={game.image} alt={game.alt} fill sizes="(max-width: 760px) 100vw, 50vw" /><span className="games-card-number">{game.number} / 02</span></div>
         <div className="games-card-body"><span className="eyebrow">{game.type}</span><h3>{game.title}</h3><p>{game.description}</p>
-          <a href={player ? `/games?game=${game.id}` : "/api/games/auth/start"} aria-label={`Play ${game.title} on this site`}>Play {game.title} <span aria-hidden="true">↗</span></a>
+          <a href={player ? `/games?game=${game.id}` : `/api/games/auth/start?game=${game.id}`} aria-label={`Play ${game.title} on this site`}>Play {game.title} <span aria-hidden="true">↗</span></a>
         </div>
       </article>)}
     </div>

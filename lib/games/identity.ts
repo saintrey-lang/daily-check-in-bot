@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 
 export const PLAYER_COOKIE = "gs_community_player";
 export const STATE_COOKIE = "gs_community_oauth_state";
+export const GAME_INTENT_COOKIE = "gs_community_game_intent";
 export const SITE_ORIGIN = "https://project-efp65.vercel.app";
 export const PLAYER_AGE = 30 * 24 * 60 * 60;
 export type Player = { id: string; name: string; avatar: string | null };

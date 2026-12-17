@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { callbackUrl, cookieOptions, PLAYER_AGE, PLAYER_COOKIE, playerToken, SITE_ORIGIN, STATE_COOKIE } from "@/lib/games/identity";
+import { callbackUrl, cookieOptions, GAME_INTENT_COOKIE, PLAYER_AGE, PLAYER_COOKIE, playerToken, SITE_ORIGIN, STATE_COOKIE } from "@/lib/games/identity";
 
 export const runtime = "nodejs";
 
@@ -29,8 +29,11 @@ export async function GET(request: Request) {
     if (!/^\d{17,20}$/.test(user.id || "") || typeof user.username !== "string") throw new Error("Invalid Discord identity");
     const name = String(user.global_name || user.username).replace(/[\r\n<>@]/g, " ").trim().slice(0, 60) || "Player";
     const avatar = typeof user.avatar === "string" && /^[a-f\d_]{1,64}$/i.test(user.avatar) ? user.avatar : null;
-    const response = NextResponse.redirect(`${SITE_ORIGIN}/#community-games`);
+    const selected = (await cookies()).get(GAME_INTENT_COOKIE)?.value;
+    const destination = selected === "puzzle" || selected === "crosswords" ? `${SITE_ORIGIN}/games?game=${selected}` : `${SITE_ORIGIN}/#community-games`;
+    const response = NextResponse.redirect(destination);
     response.cookies.set(STATE_COOKIE, "", cookieOptions(request, 0));
+    response.cookies.set(GAME_INTENT_COOKIE, "", cookieOptions(request, 0));
     response.cookies.set(PLAYER_COOKIE, playerToken({ id: user.id, name, avatar }), cookieOptions(request, PLAYER_AGE));
     return response;
   } catch (error) {
