@@ -2,9 +2,11 @@ import sharp from "sharp";
 import { currentPlayer } from "@/lib/games/identity";
 import { matchChampion } from "@/lib/soulmate/champions";
 import { renderSoulmateBanner } from "@/lib/soulmate/banner";
+import { readSoulmateBannerToken } from "@/lib/soulmate/relay-token";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 async function imageFrom(url: string) {
   const response = await fetch(url, { signal: AbortSignal.timeout(15000), cache: "no-store" });
@@ -18,7 +20,8 @@ async function imageFrom(url: string) {
 }
 
 export async function GET(request: Request) {
-  const player = await currentPlayer();
+  const relayToken = new URL(request.url).searchParams.get("relay");
+  const player = relayToken ? readSoulmateBannerToken(relayToken) : await currentPlayer();
   if (!player) return Response.json({ error: "Connect Discord to reveal your soulmate." }, { status: 401, headers: { "Cache-Control": "no-store" } });
 
   const champion = matchChampion(player.id);

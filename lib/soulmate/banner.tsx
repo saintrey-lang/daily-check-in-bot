@@ -34,7 +34,7 @@ export function renderSoulmateBanner({ artwork, avatarImage, champion, player, d
     </div>,
     { width: 1600, height: 900, headers: {
       "Content-Disposition": `${download ? "attachment" : "inline"}; filename="golden-spatula-soulmate.png"`,
-      "Cache-Control": "private, max-age=600",
+      "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
     } },
   );
