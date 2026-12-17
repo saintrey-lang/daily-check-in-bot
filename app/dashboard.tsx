@@ -9,8 +9,9 @@ import StaffCornerDashboard from "./staff-corner-dashboard";
 import ChannelChecklistDashboard from "./channel-checklist-dashboard";
 import CommunitySummaryDashboard from "./community-summary-dashboard";
 import CheckinStatus from "./checkin-status";
+import CommunityGames from "./community-games";
 
-type DashboardTab = "starplayer" | "checkin-status" | "admin";
+type DashboardTab = "starplayer" | "checkin-status" | "community-games" | "admin";
 type AdminTab = "starplayer" | "checkin" | "staff" | "stats" | "channels" | "community";
 const adminSections: Array<{ id: AdminTab; label: string }> = [
   { id: "starplayer", label: "STARPLAYER SUMMARY" }, { id: "checkin", label: "DAILY CHECK-IN" }, { id: "staff", label: "STAFF CORNER" },
@@ -129,6 +130,7 @@ export default function Dashboard() {
     const fromHash = () => {
       const hash = window.location.hash;
       if (hash === "#checkin-status") setTab("checkin-status");
+      else if (hash === "#community-games") setTab("community-games");
       else if (hash === "#admin" || ["#starplayer-summary", "#daily-check-in", "#staff-corner", "#server-stats", "#channel-checklist", "#community-summary"].includes(hash)) {
         setTab("admin");
         setAdminTab(hash === "#daily-check-in" ? "checkin" : hash === "#staff-corner" ? "staff" : hash === "#server-stats" ? "stats" : hash === "#channel-checklist" ? "channels" : hash === "#community-summary" ? "community" : "starplayer");
@@ -141,7 +143,7 @@ export default function Dashboard() {
 
   function selectTab(next: DashboardTab) {
     setTab(next);
-    window.history.replaceState(null, "", next === "starplayer" ? "#starplayer" : next === "checkin-status" ? "#checkin-status" : "#admin");
+    window.history.replaceState(null, "", next === "starplayer" ? "#starplayer" : next === "checkin-status" ? "#checkin-status" : next === "community-games" ? "#community-games" : "#admin");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -270,6 +272,8 @@ export default function Dashboard() {
         <button id="starplayer-tab" type="button" role="tab" aria-controls="starplayer-panel" aria-selected={tab === "starplayer"} tabIndex={tab === "starplayer" ? 0 : -1} onClick={() => selectTab("starplayer")}>SP CORNER</button>
         <span className="tab-divider" aria-hidden="true">|</span>
         <button id="checkin-status-tab" type="button" role="tab" aria-controls="checkin-status-panel" aria-selected={tab === "checkin-status"} tabIndex={tab === "checkin-status" ? 0 : -1} onClick={() => selectTab("checkin-status")}>DAILY CHECK-IN STATUS</button>
+        <span className="tab-divider" aria-hidden="true">|</span>
+        <button id="community-games-tab" type="button" role="tab" aria-controls="community-games-panel" aria-selected={tab === "community-games"} tabIndex={tab === "community-games" ? 0 : -1} onClick={() => selectTab("community-games")}>COMMUNITY GAMES</button>
         {adminSession === "authenticated" && <><span className="tab-divider" aria-hidden="true">|</span>
           <button id="admin-tab" type="button" role="tab" aria-controls="admin-panel" aria-selected={tab === "admin"} tabIndex={tab === "admin" ? 0 : -1} onClick={() => selectTab("admin")}>ADMIN PANEL</button></>}
       </div>
@@ -284,6 +288,7 @@ export default function Dashboard() {
       <div className="content-inner">
         <section id="starplayer-panel" role="tabpanel" aria-labelledby="starplayer-tab" hidden={tab !== "starplayer"}>{tab === "starplayer" && <StarplayerDashboard />}</section>
         <section id="checkin-status-panel" role="tabpanel" aria-labelledby="checkin-status-tab" hidden={tab !== "checkin-status"}>{tab === "checkin-status" && <CheckinStatus />}</section>
+        <section id="community-games-panel" role="tabpanel" aria-labelledby="community-games-tab" hidden={tab !== "community-games"}>{tab === "community-games" && <CommunityGames />}</section>
         <section id="admin-panel" role="tabpanel" aria-labelledby="admin-tab" hidden={tab !== "admin"}>
           {tab === "admin" && (adminSession === "loading" ? <div className="loading">Checking admin session…</div> : adminSession === "anonymous" ?
             <section className="admin-signin"><div><span className="eyebrow">PRIVATE COMMAND CENTER</span><h2>Admin Panel</h2><p>Sign in to manage the check-in event and view staff, server, channel, and community reports.</p></div>

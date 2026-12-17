@@ -766,6 +766,63 @@ body { background: #100b19; }
 @media (max-width: 700px) { .sp-profile-grid, .sp-podium, .sp-forum-grid { grid-template-columns: 1fr; } .sp-comp-toolbar { align-items: flex-start; flex-direction: column; } }
 @media (max-width: 480px) { .sp-corner-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .sp-corner-tabs button { padding: 11px 8px; font-size: 9px; } .sp-profile-toolbar { padding: 22px; } }
 
+/* Public game hub: the games themselves launch inside the Discord Activity. */
+.community-games { padding-top: 10px; }
+.games-intro {
+  position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, .45fr);
+  align-items: center; gap: clamp(20px, 4vw, 65px); min-height: 330px; overflow: hidden;
+  padding: clamp(28px, 4vw, 58px); border: 1px solid #dca4df9e; border-radius: 22px;
+  background: radial-gradient(circle at 76% 16%, #c361a86b, transparent 36%), linear-gradient(110deg, #2b193c, #181124 75%);
+  box-shadow: 0 24px 65px #07030fa3, inset 0 1px #ffffff4a;
+}
+.games-intro::before {
+  content: ""; position: absolute; z-index: -1; inset: 0 0 0 46%; opacity: .25;
+  background: var(--prism-texture) center / cover; mask-image: linear-gradient(90deg, transparent, #000 35%);
+}
+.games-intro h1 { margin: 16px 0 14px; font: 700 clamp(42px, 5.6vw, 76px)/.99 "Space Grotesk", sans-serif; letter-spacing: -.065em; }
+.games-intro h1 em { font-style: normal; background: linear-gradient(100deg, #ffe1f2, #f59ac8 40%, #c6b2ff 75%, #a8f3f3); background-clip: text; -webkit-text-fill-color: transparent; }
+.games-intro h1 span { color: #acf4f1; font-size: .55em; vertical-align: top; }
+.games-intro p { max-width: 630px; margin: 0; color: #eed9ed; font-size: 14px; line-height: 1.7; }
+.games-main-link, .games-howto-links a:first-child, .games-card-body a {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 18px;
+  border: 1px solid #f5bfeb; border-radius: 11px;
+  background: linear-gradient(110deg, #6d318d70, #3d247e70), var(--prism-texture) center / cover;
+  color: #fff; font-weight: 800; box-shadow: inset 0 1px #ffffff83, 0 9px 25px #a743aa4c;
+  transition: transform .18s, filter .18s, box-shadow .18s;
+}
+.games-main-link { margin-top: 25px; padding: 13px 19px; font-size: 12px; }
+.games-main-link:hover, .games-howto-links a:first-child:hover, .games-card-body a:hover { transform: translateY(-2px); filter: brightness(1.15); box-shadow: inset 0 1px #ffffffb0, 0 12px 30px #c552ba69; }
+.games-intro-badge { display: grid; place-items: center; justify-self: center; width: min(100%, 280px); aspect-ratio: 1; padding: 30px; text-align: center; border: 1px solid #f3c9e8; border-radius: 28px; background: linear-gradient(155deg, #5e2a8c82, #1c173cb9), var(--prism-texture) center / cover; box-shadow: 0 0 0 10px #ecadf010, 0 24px 50px #080314b5, inset 0 2px #ffffffa4; transform: rotate(7deg); }
+.games-intro-badge span { color: #d0ffff; font-size: 34px; text-shadow: 0 0 18px #b7fbff; }
+.games-intro-badge strong { font: 800 clamp(23px, 3vw, 35px)/.95 "Space Grotesk", sans-serif; letter-spacing: -.05em; text-shadow: 0 2px 15px #210a36; }
+.games-intro-badge small { color: #fff0fd; font-size: 9px; font-weight: 800; letter-spacing: .12em; }
+.games-section-heading { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin: 40px 0 18px; }
+.games-section-heading h2 { margin: 7px 0 0; font: 700 clamp(25px, 3vw, 38px) "Space Grotesk", sans-serif; letter-spacing: -.045em; }
+.games-section-heading > span { color: #bdeef2; font-size: 10px; font-weight: 800; letter-spacing: .15em; white-space: nowrap; }
+.games-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.games-card { min-width: 0; overflow: hidden; border: 1px solid transparent; border-radius: 19px; background: linear-gradient(145deg, #2a1a38, #181126) padding-box, linear-gradient(120deg, #f0a7d3, #9beef0 55%, #dd9cf7) border-box; box-shadow: 0 19px 40px #0904109e; }
+.games-card-art { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #e9b53b; }
+.games-card-art img { object-fit: cover; transition: transform .28s; }
+.games-card:hover .games-card-art img { transform: scale(1.035); }
+.games-card-number { position: absolute; right: 17px; bottom: 16px; border: 1px solid #fff9; border-radius: 99px; padding: 7px 10px; background: #21112bcf; color: #fff; font-size: 10px; font-weight: 800; letter-spacing: .1em; }
+.games-card-body { padding: clamp(21px, 2.4vw, 30px); }
+.games-card-body h3 { margin: 9px 0; font: 700 clamp(26px, 3vw, 38px) "Space Grotesk", sans-serif; }
+.games-card-body p { min-height: 43px; margin: 0 0 21px; color: #decce3; font-size: 13px; line-height: 1.6; }
+.games-card-body a { padding: 11px 16px; font-size: 11px; }
+.games-howto { display: grid; grid-template-columns: minmax(0, 1fr) minmax(265px, .75fr); gap: 24px 42px; margin-top: 26px; padding: clamp(24px, 3.5vw, 42px); border: 1px solid #b887c699; border-radius: 19px; background: radial-gradient(circle at 92% 0%, #914ea648, transparent 48%), #20142e; }
+.games-howto h2 { margin: 9px 0; font: 700 clamp(24px, 3vw, 35px) "Space Grotesk", sans-serif; letter-spacing: -.045em; }
+.games-howto p { max-width: 520px; color: #ddcce3; font-size: 13px; line-height: 1.65; }
+.games-howto ol { margin: 0; padding-left: 24px; color: #f0e0f1; font-size: 13px; line-height: 1.65; }
+.games-howto li { padding: 0 0 11px 6px; }
+.games-howto li::marker { color: #b6f4f5; font-weight: 800; }
+.games-howto-links { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.games-howto-links a:first-child { padding: 11px 16px; font-size: 11px; }
+.games-howto-links a:last-child { color: #baf5f7; font-size: 12px; font-weight: 800; }
+.games-howto-links a:last-child:hover { color: #fff; text-decoration: underline; }
+.games-howto .games-access-note { align-self: center; margin: 0; font-size: 11px; }
+@media (max-width: 760px) { .games-intro { grid-template-columns: 1fr; } .games-intro-badge { display: none; } .games-grid, .games-howto { grid-template-columns: 1fr; } .games-section-heading > span { display: none; } }
+@media (max-width: 480px) { .games-main-link { width: 100%; } .games-card-body p { min-height: 0; } .games-howto-links { align-items: stretch; flex-direction: column; } }
+
 /* Public check-in view and authenticated command center. */
 .admin-utility { border: 1px solid #a781b7; border-radius: 8px; padding: 9px 12px; background: #3b2350; color: #f5e1fb; font-size: 10px; font-weight: 800; letter-spacing: .07em; white-space: nowrap; }
 .admin-utility:hover { border-color: #e1a5dc; background: #5b2d72; }
