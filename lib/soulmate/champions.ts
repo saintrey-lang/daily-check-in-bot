@@ -1,0 +1,113 @@
+import { createHash } from "node:crypto";
+
+// Public Prismatic Tour artwork supplied in the Champions Drive folder.
+// Keep the order fixed: changing it would change returning players' matches.
+const artwork = `
+1H7bAEpU2-tyR_5PM6PXw1iew9m9boa_9|Elise
+1tOPQNAmlzT5nSGj8Sg_vMarXRGcMmMpf|Zoe
+1LTCFPWOFCP0NhbzpW7ZWq5G0WsUpJ2Ql|Kennen
+1eKGGDDO-7wxwT_CFWwu-6drmnChxokZx|Kayn
+1LMP-6vEHFMX2iO9e6KinRBPpEqbreHSQ|Katarina
+1NWtrHotyaWL_D5dQuEwAnwXE4-MLXJ33|Kobuko
+1edsF8g63L9a0fNSDRC3VFk9i-d5KFcob|Ziggs
+1usnFJGruLvM5uJDvvopj3tL_gGNV_-IA|Taric
+1uq1EqBlZM-yeRH_uffPygI3dRs2t56vl|Olaf
+1kodrYS2I7quzVJke8SWhCpT8sTM5wiiy|Neeko
+1xdXBVBB36JnrmlbNzLUrMFCAK8yJvpSV|Sett
+1pOv__M3NYH-1zRygNFr2MYXB7jFJMatO|Gnar
+1yC1SiLmEzw_6f7cEAvcTww3MzdBXAcUk|Yunara
+1bby2SSCux2pe3GFqPx3gu3ZeBbFUXAw5|Lillia
+192MvmYRgYxfjCD4ygD1cQZHe7LN5JAgy|Varus
+17rcJZ29vBIJgx73boJbKtsjssnpSwfUX|Ezreal
+1OUKjzZDZCOeFZd0hMAYfvl3SCAESjjBg|Illaoi
+1Kh-LrLvcHNm5yZHlkuw8e1xEkFlY1-o7|Nasus
+18t4d1RABFfSurYF_7Uv-PKSbb6GRQkte|Karthus
+1SIdFoaTKrJGB87vh38czSi-ZbMbJ48k_|Camille
+1qKxwGRhbVNRSZgUmtxNYLRteiGbSbrO8|Lucian
+14MSabXVkOuGDhEGPEqMQl4vZN8g7J2Eq|Gragas
+1NWMmEQoKvva6INm6ARX0GUFD9HsZX361|Qiyana
+1qoo9dLsr7o6Rj6HwoxAPqxTWShiuC5GQ|Annie
+1nRjWrSjmW9HiN72fGWXArehwhA3Z1Ef7|Tristana
+1wz9Mdn3n95g0pOyCZ9kD9kzm8FNDWb4J|Lux
+144kb6X0EqJjMl30EJjA90IHZGB6NDhM5|Renata Glasc
+1qy1ieYaiatne2j7Zr7cpGv3DZCROr_e4|Lulu
+1A_GQLqZAPV6skJCt_87dZ4Q50Occ66LA|Ashe
+1ISXRWSMrveePlthTqlNzFaE2LcwprYa1|Samira
+1AyLOVKgZverkRw7MqiIlvn_3RHOjjQAD|Seraphine
+1AhYe0QyDhbu_pJcbL3tXtqf0hzeTvvyj|Jax
+1XrQT9SY2h_YhJa4XVUe6U_f-BK_-z6_q|Renekton
+1rb8jyk2jGMGHTICCjbeZ8hi6QW5S_z-7|Evelynn
+1cFYNfB-sqGnZbZ1alwNG-erSPWh2a1lD|Viego
+1lbgvRTKzbk4ZmGBPct_Jhjsleys2t703|Galio
+1Wm1aIgDvGg2WROOZ0CeOIWSj0H1sRdUl|Kai'Sa
+1Tjw9w1FYsrgzQPyXFwbx5V0oBG01qdPm|K'Sante
+1bPgCvG67IZ2HP6kGVM5wrjCUhfniLCKp|Bard
+1fzB5ki90nvxXY1bpd-_5sIy_KSNpd7Te|Braum
+1rW8uk8svW_4cEiG9AD85oCx8twiRts_Q|Yuumi
+1BQVtAsdQlt9AunovyOZ5BDz-vZuPzfbT|Alune
+1yCHhbS84kJbxonNWfFhCEGPCgxAWDIiA|Tibbers
+1m4-LBxr2xQS1KQeKPrTkTZ-SWPGyOQa9|Swain
+1L5TEvhO_FHtC9jQe6ci30eaqMVxR7nqs|Malzahar
+15NYjSVjQsXS1v0_CgsF_-xVi7hdbqhei|Ekko
+1sbMqJWdeN0NIkfzkvKDkVwgEHwLk_0co|Briar
+1BFlM_EEk_1VVXVUfS9Xox3oO96xi12dn|Senna
+1k7EKaDCChdij9DwCk5qT3bx4MeOXqD3l|Syndra
+1NJzyLTC-To5QQtbbBCidQ2-cJdUDSRTY|Yasuo
+1dHSXU0uAl3EDg34UNDAkrTaQ0b3LeUhX|Kayle
+1-gv3uHrl-Vxv_aQDisgYa_tPa4oAwThf|Wukong
+1exFS9-0-Jy6eRAwt0aw_4O-v0Mx4tPwM|Shyvana
+1CjcvkP1zcblYa4RaCV_LD2Ez0X7Fj0mp|Draven
+1-bmFNWljz4IyauQtd18b1FOXt-ad-3vh|Zac
+1PS4_v6lrsCNje8b16FMSSzDLuog8UxYT|Graves
+1O3ukWxveaPHVUASW3mCVAKeqKppxE2Bo|Mel
+1EEop_uMoBJ-xZYDouIQOJwDZ7xTZxzkz|Yone
+1Dy9bXe-QSzfeoL_36ZbK_-QcwRMblkDi|洛克
+1AAIegNOqyUguiJAnKL-DEcXVqJOdfliv|Jhin
+1Y-LFpeasM4UCh7GrC2-06T3GCqbjnvT1|Garen
+1rjnNJWG-dp__RkaDD_b1BECHTbXwMsMt|Yorick
+1lr8XmKQHnH6nJ14Xp8lBEiKSjq4hcinC|Leona
+1_yoZJHcta3QB_NnjGWfDf5tMByvdmqX6|Vayne
+1aw6Aa98yu4iA1aZ1uT8xMNcEShQgi5uN|Jinx
+13RSSro5uTgweMhbo91FMcbY6uJDExlOQ|Thresh
+1D3FOTmquAK26hBevnRWDJVQ_51zaOq_W|Alistar
+11YDzFByisLffwKHa2mFEOxMVMoi3WZOI|Ahri
+1mJ6eYODmFAzdJFPNkkVQkSN_46oW8AZQ|Aurora
+16uy2NOdQLbfy9zwzxm__vICWT-DKH-Mp|Xayah
+1zCuVVSZ1r24s4D82XI6yKAbYIRMspWfB|Nunu & Willump
+1uhdUQ9_aSzs5Jz7Qyvqs28LFMmRKI0a2|Aphelios
+1eDTHdWjD08AfoXLxlnwoE33qoKenfyUY|Miss Fortune
+1pwSjsfmeDkuawFsrGGJe_Z9wWIhtL5yX|Taliyah
+1xJgOkWw3MmNTESLzuRvRIZ7ZZLHFS6Oe|Nidalee
+1mQBNY0ayQyZ9Sn88j7SWTeG_ZC2YQdT8|Sona
+1zKDsvsulvr4wJp16MP2Jl61ecADuy6ku|Twisted Fate
+1qR8l-_ngT_t_wGZI_fgEwHvqwBgL5pur|Vladimir
+1c1xNsqCUW-FNohs4nyJ-F_kg0HNpuZCl|Teemo
+1hmrFZWx9W4ZR_WDSLyvB6aOiiXibge8W|Lee Sin
+1l_e0P1PIJEbDKRKs1zkeRf6kN9lgu3Oy|Gwen
+1kVOgdVM-C7TzRZbZzMj4922qW9BUiKRo|Zeri
+1vwi10YK-2OiyXYLYJzlE041sO_m6WC9j|Pyke
+1kHzMuwu7D_ssr6Ki6z0DvBno5g-ufMMa|Rell
+1npWLszMwOjwGFtJOS9Q15q1VkPxUhALa|Mordekaiser
+1kwd5kPl_nPMFOgDHblDeY-i9tXpRDp6a|Dr. Mundo
+1HtewCLbvz76siOfiVNw3yIG8-_ahBcQm|Vi
+1jF7xmuuujtnoP-A0yunoT2-1HGuM3zpU|Janna
+1MlBnUmT29oPYvmIWmOKFLzINJTcVkyNx|Akali · K/DA
+1mHsZZ8I2AVsnhTD1i0O-F75AOvsD9Qbj|Akali · True Damage
+1QMcQUyhaOejxkB-Yhoxm7BNEcbxTB4hN|Smeech
+15THFCjNEHLLSljg_x6_9laSrrjvs5Kae|Sona · K/DA
+1lhsrksSamDPeZCBMaYFjQZRJ1rOImTOp|Sona · Pentakill
+18455ZPbyIfJrSYiUU9N8uQxl8rOM-AbL|Sona · HEARTSTEEL
+1eO9Vrz-O4V4duVb2KkSGtEBEkH70HZyg|Sona · True Damage
+104Fk7UqHCp3fbYKmust4pLpuOTlZU9Yk|Rakan
+1rO_Dm7WR52ISYFUKsiO_kdS2l1w5i3a4|Baron Nashor
+`.trim().split("\n").map((line) => {
+  const [id, name] = line.split("|");
+  return { id, name };
+});
+
+export type SoulmateChampion = (typeof artwork)[number];
+
+export function matchChampion(discordId: string): SoulmateChampion {
+  const index = createHash("sha256").update(`golden-spatula-soulmate-v1:${discordId}`).digest().readUInt32BE(0) % artwork.length;
+  return artwork[index];
+}

@@ -15,6 +15,6 @@ export function GET(request: Request) {
   const response = NextResponse.redirect(target);
   response.cookies.set(STATE_COOKIE, state, cookieOptions(request, 10 * 60));
   const selected = new URL(request.url).searchParams.get("game");
-  response.cookies.set(GAME_INTENT_COOKIE, selected === "puzzle" || selected === "crosswords" ? selected : "", cookieOptions(request, 10 * 60));
+  response.cookies.set(GAME_INTENT_COOKIE, selected === "soulmate" ? selected : "", cookieOptions(request, 10 * 60));
   return response;
 }

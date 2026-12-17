@@ -1,0 +1,47 @@
+.soulmate-shell { min-height: 100vh; padding: 28px clamp(20px, 5vw, 82px) 35px; color: #fff9fd; background: radial-gradient(circle at 88% 8%, #552246 0, transparent 36%), radial-gradient(circle at 10% 70%, #202044 0, transparent 38%), #100b1b; font-family: "DM Sans", Arial, sans-serif; }
+.soulmate-shell * { box-sizing: border-box; }
+.soulmate-topbar { max-width: 1440px; margin: auto; display: flex; align-items: center; justify-content: space-between; gap: 18px; }
+.soulmate-back { display: inline-flex; align-items: center; min-height: 38px; color: #c0f8f7; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-decoration: none; }
+.soulmate-back:hover { color: white; }
+.soulmate-player { display: flex; align-items: center; gap: 9px; padding: 5px 7px 5px 5px; border: 1px solid #c58cba88; border-radius: 30px; background: #281630; font-size: 12px; font-weight: 700; }
+.soulmate-player img { border-radius: 50%; object-fit: cover; }
+.soulmate-connected { padding: 6px 8px; border-radius: 20px; background: #d4fff022; color: #c1fff1; font-size: 8px; letter-spacing: .11em; }
+.soulmate-overline { color: #b9f5f6; font-size: 11px; font-weight: 800; letter-spacing: .19em; }
+.soulmate-heading { max-width: 1440px; margin: 76px auto 34px; }
+.soulmate-heading h1, .soulmate-gate h1 { max-width: 1050px; margin: 14px 0; font: 800 clamp(44px, 6.4vw, 98px)/.98 "Space Grotesk", Arial, sans-serif; letter-spacing: -.065em; }
+.soulmate-heading h1 em, .soulmate-gate h1 em, .soulmate-mystery h2 em { font-style: normal; background: linear-gradient(100deg, #ffdbed, #ffafc2 28%, #ffe6a3 52%, #b2f4f8 75%, #dabaff); background-clip: text; -webkit-text-fill-color: transparent; }
+.soulmate-heading h1 span { color: #b4fff5; font-size: .45em; vertical-align: top; }
+.soulmate-heading p { color: #e6cede; font-size: 15px; }
+.soulmate-mystery, .soulmate-reveal { position: relative; max-width: 1440px; margin: auto; overflow: hidden; border: 1px solid #e9b7d6ae; border-radius: 24px; background: linear-gradient(115deg, #1b1029ec, #3b183c9e), url('/prismatic-tour-cover.webp') center / cover; box-shadow: 0 30px 80px #090511a8, inset 0 1px #fff7; }
+.soulmate-mystery { min-height: 530px; display: flex; align-items: center; padding: clamp(30px, 6vw, 90px); }
+.soulmate-mystery::before { content: ""; position: absolute; inset: 17px; border: 1px solid #d8f5f588; border-radius: 15px; pointer-events: none; }
+.soulmate-mystery-glow { position: absolute; right: 11%; top: 13%; width: min(36vw, 360px); aspect-ratio: 1; display: grid; place-items: center; border: 2px solid #c6f9ff; border-radius: 30% 70% 46% 54%; background: linear-gradient(155deg, #fb87cf88, #8af9ff44 60%, #6f5bba88), url('/prismatic-glass.webp') center / cover; box-shadow: 0 0 0 14px #edb9f315, 0 0 90px #c461dba9, inset 0 0 65px #dba7e4; transform: rotate(15deg); }
+.soulmate-mystery-glow span { font-size: clamp(100px, 15vw, 210px); color: #f9d2f9; text-shadow: 0 0 35px #bffcff, 0 0 95px #ec9fcf; transform: rotate(-15deg); }
+.soulmate-mystery-copy { position: relative; z-index: 1; max-width: 610px; }
+.soulmate-mystery h2 { margin: 18px 0; font: 800 clamp(44px, 5vw, 76px)/1 "Space Grotesk", Arial, sans-serif; letter-spacing: -.06em; }
+.soulmate-mystery p, .soulmate-gate p { max-width: 460px; color: #f0dce9; line-height: 1.65; }
+.soulmate-button { display: inline-flex; align-items: center; justify-content: space-between; gap: 35px; margin-top: 28px; padding: 16px 21px; border: 1px solid #fff6e9; border-radius: 12px; background: linear-gradient(100deg, #ffe5b2, #c8f9f1 51%, #f4c3e7); box-shadow: 0 12px 32px #dd87c849, inset 0 1px #fff; color: #291630; font: 800 12px "DM Sans", Arial, sans-serif; letter-spacing: .065em; text-decoration: none; cursor: pointer; transition: transform .2s, box-shadow .2s; }
+.soulmate-button:hover { transform: translateY(-3px); box-shadow: 0 17px 38px #ed8ed773; }
+.soulmate-button:focus-visible, .soulmate-back:focus-visible { outline: 3px solid #affbff; outline-offset: 3px; }
+.soulmate-reveal { padding: clamp(20px, 3vw, 44px); background: radial-gradient(circle at 89% 0, #733d7970, transparent 50%), #21142d; }
+.soulmate-result-head { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+.soulmate-result-head h2 { margin: 8px 0; font: 800 clamp(40px, 5vw, 75px)/1 "Space Grotesk", Arial, sans-serif; letter-spacing: -.06em; }
+.soulmate-result-head h2 span { color: #b9f8f5; font-size: .5em; }
+.soulmate-result-head p { color: #decce0; font-size: 13px; }
+.soulmate-result-seal { padding: 18px 20px; border: 1px solid #cfeddf; border-radius: 14px; background: #a1ffff16; color: #c8ffff; text-align: center; font-size: 11px; font-weight: 800; line-height: 1.5; letter-spacing: .1em; transform: rotate(5deg); }
+.soulmate-banner-frame { position: relative; min-height: 300px; aspect-ratio: 16 / 9; overflow: hidden; border: 2px solid #e5b8d5; border-radius: 13px; background: linear-gradient(135deg, #2e1942, #602c57 55%, #254558); box-shadow: 0 18px 50px #0c0719b7; }
+.soulmate-banner-frame img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.soulmate-loading { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; color: #e6f9f4; text-align: center; font-size: 17px; }
+.soulmate-error { color: #ffdade; }
+.soulmate-actions { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+.soulmate-actions p { margin: 24px 0 0; color: #d6bdd9; font-size: 12px; }
+.soulmate-actions p strong { color: #fff; }
+.soulmate-footer { max-width: 1440px; margin: 40px auto 0; color: #b9a7c7; font-size: 10px; font-weight: 800; letter-spacing: .2em; }
+.soulmate-footer span { color: #b5f8fa; padding: 0 15px; }
+.soulmate-signin { display: flex; flex-direction: column; }
+.soulmate-gate { width: min(100%, 980px); margin: 8vh auto; padding: clamp(32px, 6vw, 80px); border: 1px solid #efbddb; border-radius: 25px; background: linear-gradient(115deg, #1e1027ee, #421a40ac), url('/prismatic-tour-cover.webp') center / cover; box-shadow: 0 30px 70px #0b0514; }
+.soulmate-gate h1 { font-size: clamp(48px, 6vw, 84px); }
+.soulmate-gate small { display: block; margin-top: 22px; color: #e5cddd; }
+@media (max-width: 760px) { .soulmate-shell { padding: 18px 16px 30px; } .soulmate-heading { margin-top: 50px; } .soulmate-mystery { min-height: 580px; align-items: end; } .soulmate-mystery-glow { top: 12%; right: 25%; width: 210px; } .soulmate-result-seal { display: none; } .soulmate-banner-frame { min-height: 0; } .soulmate-connected { display: none; } }
+@media (max-width: 480px) { .soulmate-player { max-width: 50%; } .soulmate-player span:first-of-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .soulmate-mystery { min-height: 520px; padding: 28px; } .soulmate-mystery-glow { right: 27%; width: 150px; } .soulmate-mystery-glow span { font-size: 110px; } .soulmate-button { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .soulmate-button { transition: none; } }

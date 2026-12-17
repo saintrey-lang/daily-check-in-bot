@@ -766,7 +766,7 @@ body { background: #100b19; }
 @media (max-width: 700px) { .sp-profile-grid, .sp-podium, .sp-forum-grid { grid-template-columns: 1fr; } .sp-comp-toolbar { align-items: flex-start; flex-direction: column; } }
 @media (max-width: 480px) { .sp-corner-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } .sp-corner-tabs button { padding: 11px 8px; font-size: 9px; } .sp-profile-toolbar { padding: 22px; } }
 
-/* Public game hub: the games themselves launch inside the Discord Activity. */
+/* Public game hub. */
 .community-games { padding-top: 10px; }
 .games-intro {
   position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, .45fr);
@@ -909,9 +909,9 @@ body { background: #100b19; }
   .primary:hover:not(:disabled), .quick-code button:hover:not(:disabled) { transform: none; }
 }
 
-/* Community Games Christmas season accents. */
+/* Community Games champion reveal. */
 .community-games .games-intro { background: linear-gradient(100deg,#170d29ed,#441b3bbd 58%,#17102977),url('/prismatic-tour-cover.webp') center/cover; border-color:#e4acc8; }
-.community-games .games-intro::after { content:'✦  ❄  ✧  ❄  ✦'; position:absolute; right:30px; top:20px; color:#effff7a6; letter-spacing:1.7em; font-size:16px; pointer-events:none; }
+.community-games .games-intro::after { content:'✦  ✧  ✦'; position:absolute; right:30px; top:20px; color:#effff7a6; letter-spacing:1.7em; font-size:16px; pointer-events:none; }
 .community-games .games-intro-badge { background: linear-gradient(155deg,#6e173888,#1c173cb9),url('/prismatic-glass.webp') center/cover; }
 .community-games .games-main-link, .community-games .games-card-body a, .community-games .games-howto-links a:first-child { background: linear-gradient(95deg,#ffe8a7,#c1faed 53%,#e8b6d3); color:#271b32; }
 .community-games .games-auth-error { margin:15px 0; color:#ffe0e3; background:#6a223d; border:1px solid #ffb0bf; border-radius:8px; padding:11px; }
@@ -919,3 +919,14 @@ body { background: #100b19; }
 .community-games .games-locked > span { display:grid; place-items:center; flex:none; width:48px; height:48px; border:1px solid #eac9dd; border-radius:12px; background:#9b537355; color:#d8fff2; font-size:24px; }
 .community-games .games-locked strong { font:700 19px "Space Grotesk",sans-serif; }
 .community-games .games-locked p { margin:5px 0 0; color:#d7c9dc; font-size:13px; line-height:1.5; }
+.soulmate-feature { display: grid; grid-template-columns: 1.1fr .9fr; min-height: 365px; overflow: hidden; border: 1px solid #eac2e3; border-radius: 20px; background: radial-gradient(circle at 100% 0, #8b4b8b55, transparent 45%), #241631; box-shadow: 0 20px 45px #080412a8; }
+.soulmate-feature-art { position: relative; min-height: 345px; overflow: hidden; }
+.soulmate-feature-art img { object-fit: cover; object-position: center; transition: transform .3s; }
+.soulmate-feature:hover .soulmate-feature-art img { transform: scale(1.04); }
+.soulmate-feature-copy { align-self: center; padding: clamp(26px, 4vw, 58px); }
+.soulmate-feature-copy h3 { margin: 16px 0; font: 800 clamp(32px, 3.8vw, 56px)/1.02 "Space Grotesk", sans-serif; letter-spacing: -.055em; }
+.soulmate-feature-copy h3 em { font-style: normal; background: linear-gradient(100deg,#ffc7e2,#f3d5ac 35%,#b9f9f7 75%,#d6aaff); background-clip: text; -webkit-text-fill-color: transparent; }
+.soulmate-feature-copy p { max-width: 440px; color: #e2cede; font-size: 13px; line-height: 1.7; }
+.soulmate-feature-copy a { display: inline-flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 14px; padding: 13px 18px; border: 1px solid #fae5d9; border-radius: 10px; background: linear-gradient(100deg,#ffe6af,#c1f7f0 55%,#e9b9e3); color: #241426; font-size: 11px; font-weight: 800; text-decoration: none; box-shadow: 0 10px 24px #d07bb44d; }
+.soulmate-feature-copy a:hover { filter: brightness(1.12); transform: translateY(-2px); }
+@media (max-width: 760px) { .soulmate-feature { grid-template-columns: 1fr; } .soulmate-feature-art { min-height: 250px; } }
