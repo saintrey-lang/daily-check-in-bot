@@ -110,5 +110,6 @@ export function evaluateStarplayers(month: string, submissions: StarplayerSubmis
     result.missing = next ? missingFor(next, result) : [];
     return result;
   }).sort((a, b) => TIER_RULES.findIndex((tier) => tier.name === b.tier) - TIER_RULES.findIndex((tier) => tier.name === a.tier) ||
-    b.approvedTasks - a.approvedTasks || b.validPosts - a.validPosts || a.displayName.localeCompare(b.displayName));
+    b.approvedTasks - a.approvedTasks || b.validPosts - a.validPosts || b.pending - a.pending ||
+    b.submitted - a.submitted || a.displayName.localeCompare(b.displayName));
 }

@@ -89,7 +89,7 @@ export default function StarplayerEvaluation() {
         <label>Find a Starplayer<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Name or Discord ID" /></label>
         <div className="sp-evaluation-player-list">{filtered.map((player) => <button key={player.userId} type="button" className={selectedId === player.userId ? "selected" : ""} onClick={() => setSelectedId(player.userId)}>
           <span><strong>{player.displayName}</strong><small>@{player.username || player.userId}</small></span>
-          <b>{player.tier ?? "—"}</b>
+          <b>{player.tier ?? (player.pending ? `${player.pending} to review` : player.submitted ? `${player.submitted} submitted` : "—")}</b>
         </button>)}</div>
         {!filtered.length && <p className="empty-state">No players match this search.</p>}
       </aside>
