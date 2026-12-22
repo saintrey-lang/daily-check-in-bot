@@ -930,3 +930,83 @@ body { background: #100b19; }
 .soulmate-feature-copy a { display: inline-flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 14px; padding: 13px 18px; border: 1px solid #fae5d9; border-radius: 10px; background: linear-gradient(100deg,#ffe6af,#c1f7f0 55%,#e9b9e3); color: #241426; font-size: 11px; font-weight: 800; text-decoration: none; box-shadow: 0 10px 24px #d07bb44d; }
 .soulmate-feature-copy a:hover { filter: brightness(1.12); transform: translateY(-2px); }
 @media (max-width: 760px) { .soulmate-feature { grid-template-columns: 1fr; } .soulmate-feature-art { min-height: 250px; } }
+
+/* Private Starplayer reward evaluation. */
+.sp-evaluation { color: #f8f1ff; }
+.sp-evaluation-head { display: flex; align-items: end; justify-content: space-between; gap: 18px; }
+.sp-evaluation-head label, .sp-evaluation-roster label, .sp-evaluation-form label { display: grid; gap: 7px; color: #d6c9df; font-size: 11px; font-weight: 700; }
+.sp-evaluation input, .sp-evaluation textarea { min-width: 0; width: 100%; padding: 11px 13px; border: 1px solid #845b92; border-radius: 9px; background: #18132d; color: #fff; outline: none; }
+.sp-evaluation input:focus, .sp-evaluation textarea:focus { border-color: #a9f6fb; box-shadow: 0 0 0 3px #87eefa25; }
+.sp-evaluation-head input { width: 178px; color-scheme: dark; }
+.sp-evaluation-rule-note { display: grid; grid-template-columns: 180px 1fr; gap: 20px; align-items: center; margin: 18px 0; padding: 17px 20px; border: 1px solid #b57dbe80; border-radius: 12px; background: #3b2144; color: #dcd2e5; font-size: 12px; line-height: 1.6; }
+.sp-evaluation-rule-note strong { color: #bff9f4; font: 700 17px "Space Grotesk", sans-serif; }
+.sp-evaluation-tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+.sp-evaluation-tiers article { min-width: 0; padding: 21px; border: 1px solid #99669e; border-radius: 15px; background: radial-gradient(circle at 100% 0, #aa538d55, transparent 52%), linear-gradient(125deg, #2b1b40, #191a38); }
+.sp-evaluation-tiers article:nth-child(2) { border-color: #d3a7c9; }
+.sp-evaluation-tiers article:nth-child(3) { border-color: #8feaf0; }
+.sp-evaluation-tiers strong { display: block; margin: 10px 0; font: 700 31px "Space Grotesk", sans-serif; color: #fff1c6; }
+.sp-evaluation-tiers strong small { font-size: 12px; color: #dcc8e7; }
+.sp-evaluation-tiers p { margin: 7px 0 0; color: #e4d9ea; font-size: 11px; line-height: 1.45; }
+.sp-evaluation-tiers p b { color: #9ef4fa; }
+.sp-evaluation-context { margin: 19px 0; color: #c9bad7; font-size: 12px; }
+.sp-evaluation-layout { display: grid; grid-template-columns: minmax(210px, 270px) minmax(0, 1fr); align-items: start; gap: 18px; }
+.sp-evaluation-roster { position: sticky; top: 96px; max-height: calc(100vh - 112px); padding: 16px; overflow: auto; border: 1px solid #6f5787; border-radius: 16px; background: #201a36; }
+.sp-evaluation-player-list { display: grid; gap: 6px; margin-top: 15px; }
+.sp-evaluation-player-list button { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 10px; border: 1px solid transparent; border-radius: 9px; background: #ffffff0a; color: #f8f1ff; text-align: left; }
+.sp-evaluation-player-list button:hover, .sp-evaluation-player-list button.selected { border-color: #e1add5; background: #8d458663; }
+.sp-evaluation-player-list button span { min-width: 0; }
+.sp-evaluation-player-list strong, .sp-evaluation-player-list small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-evaluation-player-list strong { font-size: 12px; }
+.sp-evaluation-player-list small { margin-top: 3px; color: #c2bad3; font-size: 10px; }
+.sp-evaluation-player-list b { flex: none; color: #a9f5fb; font-size: 10px; }
+.sp-evaluation-detail { min-width: 0; }
+.sp-evaluation-player-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 18px; padding: 22px; border: 1px solid #9e75a8; border-radius: 16px; background: linear-gradient(110deg, #402144, #222344 80%); }
+.sp-evaluation-identity { display: flex; align-items: center; gap: 15px; min-width: 0; }
+.sp-evaluation-identity img, .sp-evaluation-avatar { width: 65px; height: 65px; flex: none; border: 2px solid #9df3f8; border-radius: 50%; object-fit: cover; }
+.sp-evaluation-avatar { display: grid; place-items: center; background: #8e498f; font-weight: 800; font-size: 27px; }
+.sp-evaluation-identity h3 { margin: 5px 0; font: 700 24px "Space Grotesk", sans-serif; overflow-wrap: anywhere; }
+.sp-evaluation-identity small { color: #c4b5d2; overflow-wrap: anywhere; }
+.sp-evaluation-award { display: grid; gap: 5px; min-width: 190px; padding: 13px 17px; border: 1px solid #b9e8e6; border-radius: 10px; background: #25304b; }
+.sp-evaluation-award strong { color: #fff1c0; font: 700 22px "Space Grotesk", sans-serif; }
+.sp-evaluation-award span:last-child { font-size: 11px; color: #b5f6f5; }
+.sp-evaluation-benefits { display: grid; gap: 6px; margin: 12px 0; padding: 13px 17px; border: 1px solid #96749f; border-radius: 10px; background: #3a2440; font-size: 11px; line-height: 1.5; }
+.sp-evaluation-benefits span { color: #decfe6; }
+.sp-evaluation-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 13px 0; }
+.sp-evaluation-stats > div { display: grid; align-content: center; min-height: 95px; padding: 15px; border: 1px solid #644d81; border-radius: 12px; background: #201b3a; }
+.sp-evaluation-stats b { color: #baf9f4; font: 700 27px "Space Grotesk", sans-serif; }
+.sp-evaluation-stats span, .sp-evaluation-stats small { font-size: 10px; color: #ddcfe5; }
+.sp-evaluation-stats small { margin-top: 5px; color: #bcaecb; }
+.sp-evaluation-weeks, .sp-evaluation-gaps, .sp-evaluation-form { margin: 12px 0; padding: 18px; border: 1px solid #735683; border-radius: 12px; background: #211b39; }
+.sp-evaluation h4 { margin: 0 0 13px; font: 700 15px "Space Grotesk", sans-serif; }
+.sp-evaluation-weeks > div { display: flex; flex-wrap: wrap; gap: 7px; }
+.sp-evaluation-weeks span { display: flex; gap: 9px; padding: 8px 10px; border-radius: 7px; background: #4c2a58; color: #d6c6df; font-size: 11px; }
+.sp-evaluation-weeks b { color: #b1f9fb; }
+.sp-evaluation-gaps ul { display: grid; gap: 6px; margin: 0; padding-left: 20px; color: #f0d5dd; font-size: 12px; }
+.sp-evaluation-gaps p { margin: 0; color: #d2eedf; font-size: 12px; }
+.sp-evaluation-form p { color: #c9bbd8; font-size: 11px; line-height: 1.5; }
+.sp-evaluation-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 15px 0; }
+.sp-evaluation-form .sp-evaluation-check { display: flex; align-items: center; gap: 9px; margin: 11px 0; }
+.sp-evaluation-check input { width: 17px; height: 17px; flex: none; accent-color: #7fe8ee; }
+.sp-evaluation-form textarea { min-height: 78px; resize: vertical; }
+.sp-evaluation-save { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 14px; }
+.sp-evaluation-save small { color: #b9afc9; font-size: 10px; }
+.sp-evaluation-submissions { padding: 0; overflow: hidden; }
+.sp-evaluation-submissions .panel-head { padding: 17px 19px; border-bottom: 1px solid #665079; }
+.sp-evaluation-entry-list { max-height: 640px; overflow: auto; }
+.sp-evaluation-entry-list article { display: flex; justify-content: space-between; gap: 17px; padding: 15px 19px; border-bottom: 1px solid #665079; }
+.sp-evaluation-entry-list article h4 { margin: 6px 0; overflow-wrap: anywhere; }
+.sp-evaluation-entry-list article p { display: flex; flex-wrap: wrap; gap: 11px; margin: 0; }
+.sp-evaluation-entry-list article a { color: #a6f1ff; font-size: 11px; text-decoration: underline; }
+.sp-evaluation-review { display: grid; justify-items: end; align-content: start; gap: 7px; min-width: 210px; }
+.sp-evaluation-status { font-size: 10px; font-weight: 800; text-transform: uppercase; color: #fff1c0; }
+.sp-evaluation-status.approved { color: #aefbd3; }
+.sp-evaluation-status.rejected { color: #ffb4c0; }
+.sp-evaluation-review input { padding: 7px 9px; font-size: 11px; }
+.sp-evaluation-review > div { display: flex; gap: 6px; }
+.sp-evaluation-review button { padding: 6px 9px; border: 1px solid #a179ac; border-radius: 6px; background: #4d2d63; color: #fff; font-size: 10px; }
+.sp-evaluation-review button:hover { background: #714083; }
+.sp-evaluation-review button:disabled { opacity: .5; cursor: wait; }
+@media (max-width: 1040px) { .sp-evaluation-layout { grid-template-columns: 210px minmax(0, 1fr); } .sp-evaluation-stats { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 760px) { .sp-evaluation-head, .sp-evaluation-rule-note, .sp-evaluation-layout { display: grid; grid-template-columns: 1fr; } .sp-evaluation-tiers { grid-template-columns: 1fr; } .sp-evaluation-roster { position: static; max-height: 300px; } .sp-evaluation-entry-list article { display: grid; } .sp-evaluation-review { justify-items: start; } }
+@media (max-width: 480px) { .sp-evaluation-fields { grid-template-columns: 1fr; } .sp-evaluation-stats { grid-template-columns: 1fr 1fr; } .sp-evaluation-save { flex-wrap: wrap; } }
+

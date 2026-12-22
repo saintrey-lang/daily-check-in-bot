@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { formatResetTime, localDateAt, type CheckinConfig, type CheckinWindow, type EmbedTemplate } from "@/lib/checkin/core";
 import StarplayerDashboard from "./starplayer-dashboard";
+import StarplayerEvaluation from "./starplayer-evaluation";
 import ServerStatsDashboard from "./server-stats-dashboard";
 import StaffCornerDashboard from "./staff-corner-dashboard";
 import ChannelChecklistDashboard from "./channel-checklist-dashboard";
@@ -12,9 +13,10 @@ import CheckinStatus from "./checkin-status";
 import CommunityGames from "./community-games";
 
 type DashboardTab = "starplayer" | "checkin-status" | "community-games" | "admin";
-type AdminTab = "starplayer" | "checkin" | "staff" | "stats" | "channels" | "community";
+type AdminTab = "starplayer" | "evaluation" | "checkin" | "staff" | "stats" | "channels" | "community";
 const adminSections: Array<{ id: AdminTab; label: string }> = [
-  { id: "starplayer", label: "STARPLAYER SUMMARY" }, { id: "checkin", label: "DAILY CHECK-IN" }, { id: "staff", label: "STAFF CORNER" },
+  { id: "starplayer", label: "STARPLAYER SUMMARY" }, { id: "evaluation", label: "SP EVALUATION" },
+  { id: "checkin", label: "DAILY CHECK-IN" }, { id: "staff", label: "STAFF CORNER" },
   { id: "stats", label: "SERVER STATS" }, { id: "channels", label: "CHANNEL CHECK-LIST" },
   { id: "community", label: "COMMUNITY SUMMARY" },
 ];
@@ -131,9 +133,9 @@ export default function Dashboard() {
       const hash = window.location.hash;
       if (hash === "#checkin-status") setTab("checkin-status");
       else if (hash === "#community-games") setTab("community-games");
-      else if (hash === "#admin" || ["#starplayer-summary", "#daily-check-in", "#staff-corner", "#server-stats", "#channel-checklist", "#community-summary"].includes(hash)) {
+      else if (hash === "#admin" || ["#starplayer-summary", "#sp-evaluation", "#daily-check-in", "#staff-corner", "#server-stats", "#channel-checklist", "#community-summary"].includes(hash)) {
         setTab("admin");
-        setAdminTab(hash === "#daily-check-in" ? "checkin" : hash === "#staff-corner" ? "staff" : hash === "#server-stats" ? "stats" : hash === "#channel-checklist" ? "channels" : hash === "#community-summary" ? "community" : "starplayer");
+        setAdminTab(hash === "#sp-evaluation" ? "evaluation" : hash === "#daily-check-in" ? "checkin" : hash === "#staff-corner" ? "staff" : hash === "#server-stats" ? "stats" : hash === "#channel-checklist" ? "channels" : hash === "#community-summary" ? "community" : "starplayer");
       } else setTab("starplayer");
     };
     fromHash();
@@ -299,10 +301,11 @@ export default function Dashboard() {
             : <><div className="section-head admin-heading"><div><span className="eyebrow">PRIVATE COMMAND CENTER</span><h2>Admin Panel</h2><p>Manage your event and review the community dashboards.</p></div></div>
               {adminError && <div className="error banner" role="alert">{adminError}</div>}
               <div className="admin-sections" role="tablist" aria-label="Admin sections">{adminSections.map((section) => <button type="button" key={section.id} role="tab" aria-selected={adminTab === section.id}
-                onClick={() => { setAdminTab(section.id); window.history.replaceState(null, "", section.id === "starplayer" ? "#starplayer-summary" : section.id === "checkin" ? "#daily-check-in" : section.id === "staff" ? "#staff-corner" : section.id === "stats" ? "#server-stats" : section.id === "channels" ? "#channel-checklist" : "#community-summary"); }}>{section.label}</button>)}</div>
+                onClick={() => { setAdminTab(section.id); window.history.replaceState(null, "", section.id === "starplayer" ? "#starplayer-summary" : section.id === "evaluation" ? "#sp-evaluation" : section.id === "checkin" ? "#daily-check-in" : section.id === "staff" ? "#staff-corner" : section.id === "stats" ? "#server-stats" : section.id === "channels" ? "#channel-checklist" : "#community-summary"); }}>{section.label}</button>)}</div>
             </>)}
         </section>
         {adminActive && adminTab === "starplayer" && <section id="starplayer-summary-panel" aria-label="Starplayer Summary"><StarplayerDashboard adminSummary /></section>}
+        {adminActive && adminTab === "evaluation" && <section id="sp-evaluation-panel" aria-label="SP Evaluation"><StarplayerEvaluation /></section>}
         {adminActive && adminTab === "checkin" && <section id="checkin-panel" aria-label="Daily check-in controls">
         <nav className="section-nav" aria-label="Daily check-in sections"><a href="#overview">Overview</a><a href="#messages">Embed messages</a><a href="#schedule">Codes & time</a>{status && <a href={`https://docs.google.com/spreadsheets/d/${status.config.sheetId}/edit`} target="_blank" rel="noreferrer">Check-in Sheet</a>}</nav>
         <section className="intro" id="overview">
@@ -363,3 +366,4 @@ export default function Dashboard() {
     </main>
   </div>;
 }
+
