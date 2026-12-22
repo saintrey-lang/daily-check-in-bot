@@ -2,7 +2,6 @@ import { requireAdmin } from "@/lib/admin/auth";
 import { todayInManila } from "@/lib/starplayer/core";
 import { evaluateStarplayers, validEvaluationMonth, type MonthlyVerification, type SubmissionReview } from "@/lib/starplayer/evaluation";
 import { StarplayerEvaluationStore } from "@/lib/starplayer/evaluation-sheets";
-import { StarplayerSheetsStore } from "@/lib/starplayer/sheets";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,22 +16,18 @@ export async function GET(request: Request) {
   const month = new URL(request.url).searchParams.get("month") || todayInManila().slice(0, 7);
   if (!validEvaluationMonth(month)) return error("Choose a current or past month in YYYY-MM format.", 400);
   try {
-    const submissionsStore = new StarplayerSheetsStore();
-    await submissionsStore.setup();
     const evaluationStore = new StarplayerEvaluationStore();
-    await evaluationStore.setup();
-    const [submissions, members, reviews, verifications] = await Promise.all([
-      submissionsStore.readSubmissions(), submissionsStore.readRoleMembers(), evaluationStore.reviews(), evaluationStore.verifications(),
-    ]);
+    const { submissions, members, reviews, verifications, stale } = await evaluationStore.snapshot();
     const monthlySubmissions = submissions.filter((entry) => entry.taskDate.startsWith(`${month}-`))
       .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
-    return Response.json({ month, closed: month < todayInManila().slice(0, 7),
+    return Response.json({ month, closed: month < todayInManila().slice(0, 7), stale,
       players: evaluateStarplayers(month, submissions, reviews, verifications, members),
       submissions: monthlySubmissions.map((entry) => ({ ...entry, review: reviews.find((review) => review.submissionId === entry.id) ?? null })),
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (caught) {
     console.error("Could not load Starplayer evaluation:", caught);
-    return error("SP Evaluation is unavailable. Check the Starplayer Sheet access and try again.", 503);
+    return error((caught as { status?: number; code?: number })?.status === 429 || (caught as { code?: number })?.code === 429
+      ? "Google Sheets is temporarily busy. Please retry in a moment." : "SP Evaluation is unavailable. Please try again.", 503);
   }
 }
 
@@ -54,9 +49,8 @@ export async function POST(request: Request) {
       if (typeof input.submissionId !== "string" || !input.submissionId || input.submissionId.length > 150 ||
         (input.status !== "approved" && input.status !== "rejected") ||
         typeof input.note !== "string" || input.note.length > 300) return error("Invalid submission review.", 400);
-      const submissionsStore = new StarplayerSheetsStore();
-      await submissionsStore.setup();
-      if (!(await submissionsStore.readSubmissions()).some((entry) => entry.id === input.submissionId)) return error("Submission not found.", 404);
+      const snapshot = await store.snapshot();
+      if (!snapshot.submissions.some((entry) => entry.id === input.submissionId)) return error("Submission not found.", 404);
       const review: SubmissionReview = { submissionId: input.submissionId, status: input.status, note: input.note.trim(), reviewedAt: new Date().toISOString() };
       await store.saveReview(review);
       return Response.json({ review }, { headers: { "Cache-Control": "no-store" } });
@@ -68,9 +62,7 @@ export async function POST(request: Request) {
         typeof input.events !== "number" || !Number.isInteger(input.events) || input.events < 0 || input.events > 100 ||
         typeof input.responsive !== "boolean" || typeof input.timely !== "boolean" ||
         typeof input.notes !== "string" || input.notes.length > 500) return error("Invalid monthly verification.", 400);
-      const submissionsStore = new StarplayerSheetsStore();
-      await submissionsStore.setup();
-      const [submissions, members] = await Promise.all([submissionsStore.readSubmissions(), submissionsStore.readRoleMembers()]);
+      const { submissions, members } = await store.snapshot();
       if (!submissions.some((entry) => entry.userId === input.userId) && !members.some((member) => member.userId === input.userId)) return error("Starplayer not found.", 404);
       const verification: MonthlyVerification = {
         month: input.month, userId: input.userId, additionalValidPosts: input.additionalValidPosts,
@@ -83,6 +75,8 @@ export async function POST(request: Request) {
     return error("Unknown evaluation action.", 400);
   } catch (caught) {
     console.error("Could not save Starplayer evaluation:", caught);
-    return error("Could not save SP Evaluation. Please retry.", 503);
+    return error((caught as { status?: number; code?: number })?.status === 429 || (caught as { code?: number })?.code === 429
+      ? "Google Sheets is temporarily busy. Your review was not confirmed; please retry after checking its status."
+      : "Could not save SP Evaluation. Please retry.", 503);
   }
 }

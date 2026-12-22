@@ -15,6 +15,28 @@ export const MEMBER_HEADERS = ["Discord User ID", "Username", "Display Name", "A
 
 type Values = { values?: unknown[][] };
 type Metadata = { sheets?: Array<{ properties?: { title?: string; sheetId?: number } }> };
+const preparedSheets = new Map<string, Promise<void>>();
+
+export function parseStarplayerSubmissions(rows: unknown[][]): StarplayerSubmission[] {
+  return rows.flatMap((row) => {
+    const category = categoryFor(String(row[5] ?? ""));
+    if (!row[0] || !category) return [];
+    return [{
+      id: String(row[0]), submittedAt: String(row[1] ?? ""), taskDate: String(row[12] ?? ""), taskTitle: String(row[13] ?? ""), userId: String(row[2] ?? ""),
+      username: String(row[3] ?? ""), displayName: String(row[4] ?? ""), category: category.id,
+      link: String(row[6] ?? ""), attachmentName: String(row[7] ?? ""),
+      messageUrl: String(row[8] ?? ""), messageId: String(row[9] ?? ""),
+      channelId: String(row[10] ?? ""), guildId: String(row[11] ?? ""),
+    } satisfies StarplayerSubmission];
+  });
+}
+
+export function parseStarplayerMembers(rows: unknown[][]): StarplayerRoleMember[] {
+  return rows.flatMap((row) => row[0] ? [{
+    userId: String(row[0]), username: String(row[1] ?? ""),
+    displayName: String(row[2] ?? ""), avatarUrl: String(row[3] ?? ""),
+  }] : []);
+}
 
 export function starplayerSheetId(): string {
   const input = process.env.STARPLAYER_GOOGLE_SHEET_ID?.trim() || STARPLAYER_SHEET_ID;
@@ -61,6 +83,19 @@ export class StarplayerSheetsStore {
   }
 
   async setup(): Promise<void> {
+    let prepared = preparedSheets.get(this.sheetId);
+    if (!prepared) {
+      prepared = this.prepare();
+      preparedSheets.set(this.sheetId, prepared);
+    }
+    try { await prepared; }
+    catch (error) {
+      if (preparedSheets.get(this.sheetId) === prepared) preparedSheets.delete(this.sheetId);
+      throw error;
+    }
+  }
+
+  private async prepare(): Promise<void> {
     const tabs = [["StarplayerSubmissions", SUBMISSION_HEADERS, "N"], ["StarplayerConfig", CONFIG_HEADERS, "B"],
       ["StarplayerForumPosts", FORUM_HEADERS, "J"], ["StarplayerMembers", MEMBER_HEADERS, "D"]] as const;
     const metadata = await this.request<Metadata>("?fields=sheets.properties", "GET");
@@ -86,18 +121,7 @@ export class StarplayerSheetsStore {
   }
 
   async readSubmissions(): Promise<StarplayerSubmission[]> {
-    const rows = await this.values("StarplayerSubmissions!A2:N");
-    return rows.flatMap((row) => {
-      const category = categoryFor(String(row[5] ?? ""));
-      if (!row[0] || !category) return [];
-      return [{
-        id: String(row[0]), submittedAt: String(row[1] ?? ""), taskDate: String(row[12] ?? ""), taskTitle: String(row[13] ?? ""), userId: String(row[2] ?? ""),
-        username: String(row[3] ?? ""), displayName: String(row[4] ?? ""), category: category.id,
-        link: String(row[6] ?? ""), attachmentName: String(row[7] ?? ""),
-        messageUrl: String(row[8] ?? ""), messageId: String(row[9] ?? ""),
-        channelId: String(row[10] ?? ""), guildId: String(row[11] ?? ""),
-      } satisfies StarplayerSubmission];
-    });
+    return parseStarplayerSubmissions(await this.values("StarplayerSubmissions!A2:N"));
   }
 
   async appendSubmission(submission: StarplayerSubmission): Promise<boolean> {
@@ -144,11 +168,7 @@ export class StarplayerSheetsStore {
   }
 
   async readRoleMembers(): Promise<StarplayerRoleMember[]> {
-    const rows = await this.values("StarplayerMembers!A2:D");
-    return rows.flatMap((row) => row[0] ? [{
-      userId: String(row[0]), username: String(row[1] ?? ""),
-      displayName: String(row[2] ?? ""), avatarUrl: String(row[3] ?? ""),
-    }] : []);
+    return parseStarplayerMembers(await this.values("StarplayerMembers!A2:D"));
   }
 
   async readRoleSyncTime(): Promise<string | null> {
@@ -188,3 +208,4 @@ export class StarplayerSheetsStore {
     await this.put("StarplayerConfig!A3:B3", [["forumSyncedAt", new Date().toISOString()]]);
   }
 }
+

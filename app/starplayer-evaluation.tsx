@@ -5,7 +5,7 @@ import { STARPLAYER_CATEGORIES, todayInManila, type StarplayerSubmission } from 
 import { TIER_RULES, type Evaluation, type MonthlyVerification, type SubmissionReview } from "@/lib/starplayer/evaluation";
 
 type ReviewedSubmission = StarplayerSubmission & { review: SubmissionReview | null };
-type EvaluationResponse = { month: string; closed: boolean; players: Evaluation[]; submissions: ReviewedSubmission[] };
+type EvaluationResponse = { month: string; closed: boolean; stale: boolean; players: Evaluation[]; submissions: ReviewedSubmission[] };
 type VerificationDraft = { additionalValidPosts: number; events: number; responsive: boolean; timely: boolean; notes: string };
 const emptyDraft: VerificationDraft = { additionalValidPosts: 0, events: 0, responsive: false, timely: false, notes: "" };
 
@@ -81,10 +81,10 @@ export default function StarplayerEvaluation() {
       <p>Mythic Relic ×{rule.relics} · {rule.posts} valid posts · {rule.events} events</p>
       <p>{rule.weeklyTasks} tasks / full week <b>{rule.taskJoin.toUpperCase()}</b> {rule.monthlyTasks} tasks / month</p>
     </article>)}</div>
-    {error && <div className="error banner" role="alert">{error}</div>}
+    {error && <div className="error banner" role="alert">{error} <button type="button" onClick={() => void refresh().catch((caught) => setError(caught instanceof Error ? caught.message : "Could not load SP Evaluation."))}>Retry</button></div>}
     {notice && <div className="notice" role="status">{notice}</div>}
     {!data ? <div className="loading">Loading SP Evaluation…</div> : <>
-      <p className="sp-evaluation-context">{data.closed ? "Closed month · recommendation ready for admin review" : "Current month · provisional recommendation until month close"} · {data.players.length} players · {data.submissions.filter((entry) => !entry.review).length} pending submissions · Manila time. No rewards are sent automatically.</p>
+      <p className="sp-evaluation-context">{data.closed ? "Closed month · recommendation ready for admin review" : "Current month · provisional recommendation until month close"} · {data.players.length} players · {data.submissions.filter((entry) => !entry.review).length} pending submissions · Manila time. {data.stale ? "Showing a recent cached view while Google Sheets is busy. " : ""}No rewards are sent automatically.</p>
       <div className="sp-evaluation-layout"><aside className="sp-evaluation-roster">
         <label>Find a Starplayer<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Name or Discord ID" /></label>
         <div className="sp-evaluation-player-list">{filtered.map((player) => <button key={player.userId} type="button" className={selectedId === player.userId ? "selected" : ""} onClick={() => setSelectedId(player.userId)}>
