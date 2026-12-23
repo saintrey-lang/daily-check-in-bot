@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { tournamentCountdownCaption } from "./tournament-countdown-caption";
 import { tournamentCountdownBanner } from "./tournament-countdown-banner";
 
 const CHANNEL = "1585136571214991481";
@@ -51,7 +52,7 @@ export async function postTournamentCountdown(item: CountdownRelay): Promise<{ m
     const form = new FormData();
     form.append("files[0]", new Blob([new Uint8Array(banner)], { type: "image/png" }), filename);
     form.append("payload_json", JSON.stringify({
-      content: `✦ **GOLDEN SPATULA ${item.kind.toUpperCase()} TOURNAMENT**`,
+      content: tournamentCountdownCaption(item),
       embeds: [{ title: item.title || "Tournament schedule", description, color: 0xb9eee7,
         image: { url: `attachment://${filename}` },
         footer: { text: `GOLDEN SPATULA COUNTDOWN • ${item.kind}` } }],
