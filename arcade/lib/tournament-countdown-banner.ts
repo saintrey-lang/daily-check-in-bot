@@ -1,9 +1,37 @@
+import { readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import sharp from "sharp";
 
 type Kind = "daily" | "weekly" | "monthly";
 type BannerInput = { kind: Kind; title: string; startsAt: string; endsAt: string; enabled: boolean };
 const ARCADE_ORIGIN = "https://golden-spatula-arcade.vercel.app";
 const COLORS: Record<Kind, string> = { daily: "#b5f7f0", weekly: "#f6b9dc", monthly: "#ffe3a7" };
+let fontReady: Promise<string> | undefined;
+
+async function fontFile(): Promise<string> {
+  if (!fontReady) fontReady = (async () => {
+    let encoded: string;
+    try { encoded = await readFile(join(process.cwd(), "public", "countdown-font.b64"), "utf8"); }
+    catch {
+      // Next's static assets may be served outside the serverless function bundle.
+      const response = await fetch(`${ARCADE_ORIGIN}/countdown-font.b64`, { signal: AbortSignal.timeout(10000) });
+      if (!response.ok) throw new Error("Countdown font is unavailable.");
+      encoded = await response.text();
+    }
+    const bytes = Buffer.from(encoded.trim(), "base64");
+    if (bytes.length < 10_000 || bytes.length > 1_000_000) throw new Error("Countdown font size is invalid.");
+    const cached = join(tmpdir(), "gs-countdown-font.ttf");
+    await writeFile(cached, bytes);
+    return cached;
+  })().catch((error) => { fontReady = undefined; throw error; });
+  return fontReady;
+}
+
+function label(value: string, color: string, size: number, width: number, left: number, top: number, fontfile: string) {
+  return { input: { text: { text: `<span foreground="${color}">${xml(value)}</span>`,
+    font: `GS Countdown Bold ${size}`, fontfile, width, rgba: true } }, left, top };
+}
 
 function xml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[char]!);
@@ -27,7 +55,9 @@ function manila(value: string): string {
 }
 
 export async function tournamentCountdownBanner(input: BannerInput): Promise<Buffer> {
-  const response = await fetch(`${ARCADE_ORIGIN}/prismatic-tour-cover.webp`, { signal: AbortSignal.timeout(10000) });
+  const [response, fontfile] = await Promise.all([
+    fetch(`${ARCADE_ORIGIN}/prismatic-tour-cover.webp`, { signal: AbortSignal.timeout(10000) }), fontFile(),
+  ]);
   if (!response.ok) throw new Error("Prismatic Tour cover is unavailable.");
   const cover = Buffer.from(await response.arrayBuffer());
   if (!cover.length || cover.length > 8_000_000) throw new Error("Prismatic Tour cover size is invalid.");
@@ -60,5 +90,20 @@ export async function tournamentCountdownBanner(input: BannerInput): Promise<Buf
     <text x="82" y="588" fill="#ffffff" font-family="Arial,sans-serif" font-size="23" font-weight="800">${xml(manila(input.endsAt))}</text>
     <text x="810" y="607" fill="#fff" font-family="Arial,sans-serif" font-size="20" font-weight="900" letter-spacing="3">${input.enabled ? "THE COUNTDOWN IS ON" : "SCHEDULE PAUSED"}</text>
   </svg>`);
-  return sharp(cover).resize(1200, 675, { fit: "cover" }).composite([{ input: overlay }]).png({ compressionLevel: 8 }).toBuffer();
+  // Vercel does not provide fonts to the SVG renderer. Render text with the bundled
+  // Latin/Thai font through Pango so the banner never becomes empty square glyphs.
+  const artwork = Buffer.from(overlay.toString().replace(/<text\b[^>]*>[\s\S]*?<\/text>/g, ""));
+  const layers = [
+    label("GOLDEN SPATULA", "#fff8dd", 24, 550, 160, 73, fontfile),
+    label("PRISMATIC TOUR  /  TOURNAMENT", accent, 19, 640, 82, 129, fontfile),
+    label(`${input.kind.toUpperCase()} TOURNAMENT`, accent, 32, 645, 82, 208, fontfile),
+    label(title.join("\n"), "#ffffff", 42, 640, 82, 268, fontfile),
+    label("STARTS", "#c2b8d6", 16, 200, 82, 454, fontfile),
+    label(manila(input.startsAt), "#ffffff", 23, 636, 82, 486, fontfile),
+    label("ENDS", "#c2b8d6", 16, 200, 82, 528, fontfile),
+    label(manila(input.endsAt), "#ffffff", 23, 636, 82, 561, fontfile),
+    label(input.enabled ? "THE COUNTDOWN IS ON" : "SCHEDULE PAUSED", "#ffffff", 20, 340, 810, 574, fontfile),
+  ];
+  return sharp(cover).resize(1200, 675, { fit: "cover" }).composite([{ input: artwork }, ...layers]).png({ compressionLevel: 8 }).toBuffer();
 }
+
