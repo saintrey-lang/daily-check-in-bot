@@ -7,6 +7,7 @@ import { attachStarplayer } from "./starplayer";
 import { attachStarplayerForum } from "./starplayer-forum";
 import { attachStarplayerMembers } from "./starplayer-members";
 import { attachStats } from "./stats";
+import { attachTournamentCountdowns } from "./tournament-countdowns";
 
 const token = process.env.DISCORD_BOT_TOKEN?.trim();
 if (!token) throw new Error("Set DISCORD_BOT_TOKEN before starting the worker.");
@@ -157,6 +158,8 @@ attachStarplayer(client, initialConfig.guildId);
 attachStarplayerForum(client, initialConfig.guildId);
 attachStarplayerMembers(client, initialConfig.guildId);
 attachStats(client, initialConfig.guildId, initialConfig.sheetId);
+attachTournamentCountdowns(client, initialConfig.guildId);
 
 await store.setup();
 await client.login(token);
+
