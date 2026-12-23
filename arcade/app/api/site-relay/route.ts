@@ -3,6 +3,7 @@ import { channelAttachment, channelPictures } from "@/lib/puzzle-channel";
 import { parseDiscordPictureId, puzzlePictures } from "@/lib/games";
 import { scoreCard } from "@/lib/site-score-card";
 import { soulmatePostsStore, SOULMATE_DESIGN_VERSION } from "@/lib/soulmate-posts-sheet";
+import { postTournamentCountdown, validCountdownRelay } from "@/lib/tournament-countdown-post";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -53,6 +54,10 @@ export async function POST(request: Request) {
     if (input.operation === "picture") {
       const image = await picture(input.id);
       return new Response(new Uint8Array(image.bytes), { headers: { "Content-Type": image.mime, "Cache-Control": "private, max-age=300" } });
+    }
+    if (input.operation === "tournament-countdown") {
+      if (!validCountdownRelay(input.countdown)) return error("Invalid tournament countdown", 400);
+      return Response.json(await postTournamentCountdown(input.countdown));
     }
     if (input.operation === "soulmate") {
       const { player, champion, bannerToken } = input;
@@ -133,3 +138,4 @@ export async function POST(request: Request) {
     return error("Game service is temporarily unavailable", 503);
   }
 }
+

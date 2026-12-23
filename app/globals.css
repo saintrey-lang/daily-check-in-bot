@@ -1010,3 +1010,47 @@ body { background: #100b19; }
 @media (max-width: 760px) { .sp-evaluation-head, .sp-evaluation-rule-note, .sp-evaluation-layout { display: grid; grid-template-columns: 1fr; } .sp-evaluation-tiers { grid-template-columns: 1fr; } .sp-evaluation-roster { position: static; max-height: 300px; } .sp-evaluation-entry-list article { display: grid; } .sp-evaluation-review { justify-items: start; } }
 @media (max-width: 480px) { .sp-evaluation-fields { grid-template-columns: 1fr; } .sp-evaluation-stats { grid-template-columns: 1fr 1fr; } .sp-evaluation-save { flex-wrap: wrap; } }
 
+/* Private tournament countdown builder. */
+.tournament-countdowns { color: #f9f3ff; }
+.tournament-countdowns .section-head { display: flex; align-items: end; justify-content: space-between; gap: 18px; }
+.countdown-channel-link { flex: none; padding: 11px 15px; border: 1px solid #bb9dcc; border-radius: 9px; color: #c5fcf5; font-size: 11px; font-weight: 800; text-decoration: none; }
+.countdown-channel-link:hover { background: #ba85cd31; }
+.countdown-timezone { margin: 12px 0 21px; color: #d7c9e3; font-size: 12px; line-height: 1.55; }
+.countdown-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.countdown-card { overflow: hidden; min-width: 0; border: 1px solid #976eae; border-radius: 17px; background: #211a37; box-shadow: 0 16px 34px #0706138a; }
+.countdown-card.countdown-weekly { border-color: #d69dc3; }
+.countdown-card.countdown-monthly { border-color: #dfc48c; }
+.countdown-preview { position: relative; display: flex; flex-direction: column; min-height: 265px; overflow: hidden; padding: 23px; background: linear-gradient(90deg,#0b0c21f7,#2b153cd9 72%,#2b153c77),url('/prismatic-tour-cover.webp') center/cover; }
+.countdown-preview::after { content: '✦'; position: absolute; right: 16px; top: 14px; color: #c1f8ef; font-size: 28px; text-shadow: 0 0 22px #d5beff; }
+.countdown-weekly .countdown-preview::after { color: #f7bada; }
+.countdown-monthly .countdown-preview::after { color: #ffe3a7; }
+.countdown-preview h3 { position: relative; margin: 34px 0 0; font: 900 clamp(25px,2.3vw,37px)/1 "Space Grotesk",sans-serif; letter-spacing: -.04em; }
+.countdown-preview h3 small { display: block; margin: 5px 0 0; color: #bff7f1; font-size: 13px; letter-spacing: .3em; }
+.countdown-weekly .countdown-preview h3 small { color: #ffc2e0; }
+.countdown-monthly .countdown-preview h3 small { color: #ffe2a4; }
+.countdown-preview p { margin: 13px 0 25px; color: #fff; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+.countdown-preview > div { display: grid; gap: 3px; margin-top: auto; padding: 10px 13px; border: 1px solid #beece08a; border-radius: 9px; background: #121429b8; }
+.countdown-preview > div span { color: #c5eae7; font-size: 10px; font-weight: 900; letter-spacing: .15em; }
+.countdown-preview > div strong { color: #ffe9b6; font: 800 24px "Space Grotesk",sans-serif; font-variant-numeric: tabular-nums; }
+.countdown-card form { display: grid; gap: 13px; padding: 20px; }
+.countdown-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.countdown-card-head h3 { margin: 6px 0 0; font: 800 19px "Space Grotesk",sans-serif; }
+.countdown-sync { flex: none; color: #b9a9c9; font-size: 9px; font-weight: 900; letter-spacing: .05em; }
+.countdown-sync.synced { color: #a8f7d1; }
+.countdown-sync.pending { color: #ffe0a8; }
+.countdown-card label { display: grid; gap: 6px; color: #e2d7eb; font-size: 11px; font-weight: 700; }
+.countdown-card input, .countdown-card textarea { min-width: 0; width: 100%; padding: 11px 12px; border: 1px solid #785c8b; border-radius: 8px; outline: none; background: #16142b; color: #fff; font: inherit; font-size: 12px; }
+.countdown-card input:focus, .countdown-card textarea:focus { border-color: #b8f5f5; box-shadow: 0 0 0 3px #a5f2f125; }
+.countdown-card input[type="datetime-local"] { color-scheme: dark; }
+.countdown-card textarea { resize: vertical; }
+.countdown-date-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.countdown-card .countdown-toggle { display: flex; align-items: center; gap: 9px; }
+.countdown-toggle input { flex: none; width: 17px; height: 17px; accent-color: #a0eef1; }
+.countdown-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; padding-top: 4px; }
+.countdown-actions button:not(.primary) { padding: 10px; border: 1px solid #b295c5; border-radius: 8px; background: #492b60; color: white; font-size: 11px; }
+.countdown-actions a { color: #b9f6ef; font-size: 11px; font-weight: 700; }
+.countdown-actions button:disabled { opacity: .55; cursor: wait; }
+@media (max-width: 1150px) { .countdown-cards { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 760px) { .tournament-countdowns .section-head { display: grid; } .countdown-cards { grid-template-columns: 1fr; } .countdown-preview { min-height: 240px; } }
+@media (max-width: 420px) { .countdown-date-fields { grid-template-columns: 1fr; } }
+
