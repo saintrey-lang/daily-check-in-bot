@@ -1,13 +1,13 @@
 import { GoogleAuth } from "google-auth-library";
 import { parseStarplayerMembers, parseStarplayerSubmissions, starplayerSheetId } from "./sheets";
 import type { StarplayerRoleMember, StarplayerSubmission } from "./core";
-import type { MonthlyVerification, SubmissionReview } from "./evaluation";
+import { validManualTaskCredits, type ManualTaskCredit, type MonthlyVerification, type SubmissionReview } from "./evaluation";
 
 const REVIEW_TAB = "StarplayerReviews";
 const METRICS_TAB = "StarplayerMonthlyVerification";
 const REVIEW_HEADERS = ["Submission ID", "Decision", "Reviewer Note", "Reviewed At (UTC)"];
 const METRICS_HEADERS = ["Month (Manila)", "Discord User ID", "Additional Valid Comments/Posts", "Events Participated",
-  "Responded & Gave Feedback", "Timely & Promoted Topics", "Verification Notes", "Updated At (UTC)"];
+  "Responded & Gave Feedback", "Timely & Promoted Topics", "Verification Notes", "Updated At (UTC)", "Approved Staff Task Credits (JSON)"];
 type Values = { values?: unknown[][] };
 type Metadata = { sheets?: Array<{ properties?: { title?: string } }> };
 type BatchValues = { valueRanges?: Array<{ values?: unknown[][] }> };
@@ -40,11 +40,16 @@ function parseReviews(rows: unknown[][]): SubmissionReview[] {
 function parseVerifications(rows: unknown[][]): MonthlyVerification[] {
   const latest = new Map<string, MonthlyVerification>();
   for (const row of rows) if (row[0] && row[1]) {
+    let manualTasks: ManualTaskCredit[] = [];
+    try {
+      const parsed = JSON.parse(String(row[8] || "[]"));
+      if (validManualTaskCredits(parsed, String(row[0]))) manualTasks = parsed;
+    } catch { /* Older rows have no task-credit column. */ }
     const item: MonthlyVerification = {
       month: String(row[0]), userId: String(row[1]), additionalValidPosts: Number(row[2]) || 0,
       events: Number(row[3]) || 0, responsive: row[4] === true || String(row[4]).toUpperCase() === "TRUE",
       timely: row[5] === true || String(row[5]).toUpperCase() === "TRUE", notes: String(row[6] ?? ""),
-      updatedAt: String(row[7] ?? ""),
+      updatedAt: String(row[7] ?? ""), manualTasks,
     };
     latest.set(`${item.month}:${item.userId}`, item);
   }
@@ -94,7 +99,7 @@ export class StarplayerEvaluationStore {
 
   async setup(): Promise<void> {
     if (this.prepared) return;
-    const tabs = [[REVIEW_TAB, REVIEW_HEADERS, "D"], [METRICS_TAB, METRICS_HEADERS, "H"]] as const;
+    const tabs = [[REVIEW_TAB, REVIEW_HEADERS, "D"], [METRICS_TAB, METRICS_HEADERS, "I"]] as const;
     const metadata = await this.request<Metadata>("?fields=sheets.properties", "GET");
     const existing = new Set((metadata.sheets ?? []).map((sheet) => sheet.properties?.title));
     const missing = tabs.filter(([name]) => !existing.has(name));
@@ -108,7 +113,10 @@ export class StarplayerEvaluationStore {
     }
     for (const [name, headers, last] of tabs) {
       const saved = (await this.values(`${name}!A1:${last}1`))[0]?.map(String) ?? [];
-      if (saved.length && JSON.stringify(saved) !== JSON.stringify(headers)) throw new Error(`${name} has unexpected headers.`);
+      if (name === METRICS_TAB && saved.length === METRICS_HEADERS.length - 1 &&
+        JSON.stringify(saved) === JSON.stringify(METRICS_HEADERS.slice(0, -1))) {
+        await this.put(`${METRICS_TAB}!I1`, [[METRICS_HEADERS[8]]]);
+      } else if (saved.length && JSON.stringify(saved) !== JSON.stringify(headers)) throw new Error(`${name} has unexpected headers.`);
       if (!saved.length) {
         if ((await this.values(`${name}!A2:A2`)).length) throw new Error(`${name} has data beneath its missing header.`);
         await this.put(`${name}!A1:${last}1`, [headers]);
@@ -124,7 +132,7 @@ export class StarplayerEvaluationStore {
 
   async verifications(): Promise<MonthlyVerification[]> {
     await this.setup();
-    return parseVerifications(await this.values(`${METRICS_TAB}!A2:H`));
+    return parseVerifications(await this.values(`${METRICS_TAB}!A2:I`));
   }
 
   /** Read all four evaluation ranges with one Sheets read instead of rechecking six headers on every request. */
@@ -143,7 +151,7 @@ export class StarplayerEvaluationStore {
     const version = cacheVersion;
     const load = async (): Promise<SnapshotData> => {
       const ranges = ["StarplayerSubmissions!A2:N", "StarplayerMembers!A2:D",
-        `${REVIEW_TAB}!A2:D`, `${METRICS_TAB}!A2:H`];
+        `${REVIEW_TAB}!A2:D`, `${METRICS_TAB}!A2:I`];
       const query = new URLSearchParams(ranges.map((range) => ["ranges", range]));
       const batch = () => this.request<BatchValues>(`/values:batchGet?${query}`, "GET");
       let result: BatchValues;
@@ -187,8 +195,9 @@ export class StarplayerEvaluationStore {
   }
 
   async saveVerification(item: MonthlyVerification): Promise<void> {
-    await this.append(`${METRICS_TAB}!A:H`, [[item.month, item.userId, item.additionalValidPosts, item.events,
-      item.responsive, item.timely, item.notes, item.updatedAt]]);
+    await this.setup();
+    await this.append(`${METRICS_TAB}!A:I`, [[item.month, item.userId, item.additionalValidPosts, item.events,
+      item.responsive, item.timely, item.notes, item.updatedAt, JSON.stringify(item.manualTasks)]]);
     cacheVersion++;
     if (cached?.sheetId === this.sheetId) cached = { ...cached, at: Date.now(), data: { ...cached.data,
       verifications: [...cached.data.verifications.filter((value) => value.month !== item.month || value.userId !== item.userId), item] } };
