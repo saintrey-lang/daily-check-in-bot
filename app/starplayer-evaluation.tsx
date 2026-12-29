@@ -10,6 +10,7 @@ type VerificationDraft = { additionalValidPosts: number; manualTasks: ManualTask
 const emptyDraft: VerificationDraft = { additionalValidPosts: 0, manualTasks: [], events: 0, responsive: false, timely: false, notes: "" };
 
 function lastDayOfMonth(month: string): string {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return todayInManila();
   const [year, number] = month.split("-").map(Number);
   return new Date(Date.UTC(year, number, 0)).toISOString().slice(0, 10);
 }
