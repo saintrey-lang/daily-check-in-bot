@@ -985,6 +985,16 @@ body { background: #100b19; }
 .sp-evaluation-gaps p { margin: 0; color: #d2eedf; font-size: 12px; }
 .sp-evaluation-form p { color: #c9bbd8; font-size: 11px; line-height: 1.5; }
 .sp-evaluation-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 15px 0; }
+.sp-evaluation-manual-tasks { display: grid; gap: 11px; margin: 17px 0; padding: 16px; border: 1px solid #86669a; border-radius: 11px; background: #17152e; }
+.sp-evaluation-manual-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sp-evaluation-manual-head h5 { margin: 0 0 4px; color: #b9f9f7; font: 700 13px "Space Grotesk", sans-serif; }
+.sp-evaluation-manual-tasks small { color: #c7b7d1; font-size: 10px; }
+.sp-evaluation-manual-head button, .sp-evaluation-manual-row > button { flex: none; padding: 9px 11px; border: 1px solid #ad8ab8; border-radius: 8px; background: #493053; color: white; font-size: 10px; font-weight: 700; cursor: pointer; }
+.sp-evaluation-manual-head button:hover, .sp-evaluation-manual-row > button:hover { background: #6b4174; }
+.sp-evaluation-manual-head button:disabled { opacity: .5; cursor: not-allowed; }
+.sp-evaluation-manual-row { display: grid; grid-template-columns: minmax(135px, .9fr) minmax(100px, .6fr) minmax(180px, 2fr) auto; align-items: end; gap: 9px; }
+.sp-evaluation-manual-row input { padding: 9px 10px; font-size: 11px; }
+.sp-evaluation-manual-row input[type="date"] { color-scheme: dark; }
 .sp-evaluation-form .sp-evaluation-check { display: flex; align-items: center; gap: 9px; margin: 11px 0; }
 .sp-evaluation-check input { width: 17px; height: 17px; flex: none; accent-color: #7fe8ee; }
 .sp-evaluation-form textarea { min-height: 78px; resize: vertical; }
@@ -1007,8 +1017,8 @@ body { background: #100b19; }
 .sp-evaluation-review button:hover { background: #714083; }
 .sp-evaluation-review button:disabled { opacity: .5; cursor: wait; }
 @media (max-width: 1040px) { .sp-evaluation-layout { grid-template-columns: 210px minmax(0, 1fr); } .sp-evaluation-stats { grid-template-columns: repeat(2, 1fr); } }
-@media (max-width: 760px) { .sp-evaluation-head, .sp-evaluation-rule-note, .sp-evaluation-layout { display: grid; grid-template-columns: 1fr; } .sp-evaluation-tiers { grid-template-columns: 1fr; } .sp-evaluation-roster { position: static; max-height: 300px; } .sp-evaluation-entry-list article { display: grid; } .sp-evaluation-review { justify-items: start; } }
-@media (max-width: 480px) { .sp-evaluation-fields { grid-template-columns: 1fr; } .sp-evaluation-stats { grid-template-columns: 1fr 1fr; } .sp-evaluation-save { flex-wrap: wrap; } }
+@media (max-width: 760px) { .sp-evaluation-head, .sp-evaluation-rule-note, .sp-evaluation-layout { display: grid; grid-template-columns: 1fr; } .sp-evaluation-tiers { grid-template-columns: 1fr; } .sp-evaluation-roster { position: static; max-height: 300px; } .sp-evaluation-entry-list article { display: grid; } .sp-evaluation-review { justify-items: start; } .sp-evaluation-manual-row { grid-template-columns: 1fr 1fr; } .sp-evaluation-manual-row label:nth-child(3) { grid-column: 1 / -1; } }
+@media (max-width: 480px) { .sp-evaluation-fields { grid-template-columns: 1fr; } .sp-evaluation-stats { grid-template-columns: 1fr 1fr; } .sp-evaluation-save, .sp-evaluation-manual-head { flex-wrap: wrap; } .sp-evaluation-manual-row { grid-template-columns: 1fr; } .sp-evaluation-manual-row label:nth-child(3) { grid-column: auto; } }
 
 /* Private tournament countdown builder. */
 .tournament-countdowns { color: #f9f3ff; }
