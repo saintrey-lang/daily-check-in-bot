@@ -1,9 +1,11 @@
 import { todayInManila, type StarplayerRoleMember, type StarplayerSubmission } from "./core";
 
 export type SubmissionReview = { submissionId: string; status: "approved" | "rejected"; note: string; reviewedAt: string };
+export type ManualTaskCredit = { taskDate: string; count: number; note: string };
 export type MonthlyVerification = {
   month: string; userId: string; additionalValidPosts: number; events: number;
   responsive: boolean; timely: boolean; notes: string; updatedAt: string;
+  manualTasks: ManualTaskCredit[];
 };
 export type TierName = "Planet" | "Star" | "Dark Star";
 export const TIER_RULES = [
@@ -17,7 +19,8 @@ export const TIER_RULES = [
 
 export type Evaluation = {
   userId: string; username: string; displayName: string; avatarUrl: string; hasSpRole: boolean;
-  submitted: number; pending: number; rejected: number; approvedTasks: number; approvedPostEntries: number;
+  submitted: number; pending: number; rejected: number; approvedTasks: number; approvedSubmissionTasks: number;
+  manualTaskCredits: number; approvedPostEntries: number;
   validPosts: number; verification: MonthlyVerification | null;
   weeks: Array<{ start: string; end: string; tasks: number }>;
   tier: TierName | null; nextTier: TierName | null; missing: string[];
@@ -26,6 +29,23 @@ export type Evaluation = {
 export function validEvaluationMonth(value: string, now = new Date()): boolean {
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(value)) return false;
   return value <= todayInManila(now).slice(0, 7);
+}
+
+export function validManualTaskCredits(value: unknown, month: string, today = todayInManila()): value is ManualTaskCredit[] {
+  if (!Array.isArray(value) || value.length > 31) return false;
+  let total = 0;
+  return value.every((credit) => {
+    if (!credit || typeof credit !== "object" || Array.isArray(credit)) return false;
+    const item = credit as Record<string, unknown>;
+    if (typeof item.taskDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(item.taskDate) ||
+      !item.taskDate.startsWith(`${month}-`) || item.taskDate > today ||
+      !Number.isFinite(Date.parse(`${item.taskDate}T00:00:00Z`)) ||
+      new Date(`${item.taskDate}T00:00:00Z`).toISOString().slice(0, 10) !== item.taskDate ||
+      typeof item.count !== "number" || !Number.isInteger(item.count) || item.count < 1 || item.count > 100 ||
+      typeof item.note !== "string" || item.note.length > 200) return false;
+    total += item.count;
+    return total <= 1000;
+  });
 }
 
 function fullWeeks(month: string): Array<{ start: string; end: string }> {
@@ -96,12 +116,16 @@ export function evaluateStarplayers(month: string, submissions: StarplayerSubmis
       return true;
     });
     const verification = verificationByUser.get(userId) ?? null;
+    const manualTasks = verification?.manualTasks ?? [];
+    const manualTaskCredits = manualTasks.reduce((total, item) => total + item.count, 0);
     const result: Evaluation = {
       userId, username: member?.username || latest?.username || "", displayName: member?.displayName || latest?.displayName || latest?.username || userId,
       avatarUrl: member?.avatarUrl || "", hasSpRole: Boolean(member),
-      submitted: entries.length, pending, rejected, approvedTasks: tasks.length, approvedPostEntries: postEntries.length,
+      submitted: entries.length, pending, rejected, approvedTasks: tasks.length + manualTaskCredits,
+      approvedSubmissionTasks: tasks.length, manualTaskCredits, approvedPostEntries: postEntries.length,
       validPosts: postEntries.length + (verification?.additionalValidPosts ?? 0), verification,
-      weeks: weekRanges.map((week) => ({ ...week, tasks: tasks.filter((task) => task.taskDate >= week.start && task.taskDate <= week.end).length })),
+      weeks: weekRanges.map((week) => ({ ...week, tasks: tasks.filter((task) => task.taskDate >= week.start && task.taskDate <= week.end).length +
+        manualTasks.filter((item) => item.taskDate >= week.start && item.taskDate <= week.end).reduce((total, item) => total + item.count, 0) })),
       tier: null, nextTier: null, missing: [],
     };
     for (const rule of TIER_RULES) if (missingFor(rule, result).length === 0) result.tier = rule.name;
